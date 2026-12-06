@@ -14,6 +14,10 @@ import { HistoryPanel } from './components/HistoryPanel';
 import { RecorderControls } from './components/RecorderControls';
 import { useRecorder } from './history/useRecorder';
 import type { Connection } from './connection';
+import { createMemoryStore } from './history/types';
+import { useReference } from './reference/useReference';
+import { ReferencePicker } from './components/ReferencePicker';
+import { ReferenceReadout } from './components/ReferenceReadout';
 
 
 const storage = (() => {
@@ -97,6 +101,10 @@ export function App({ conn }: { conn: Connection }) {
   const [toast, setToast] = useState<Toast | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const recorder = useRecorder(client, version, (text, kind) => setToast({ id: Date.now(), text, kind }));
+  // IndexedDB 開啟前先用空的記憶體 store，開好後參考曲線改讀同一個紀錄儲存
+  const [pendingStore] = useState(createMemoryStore);
+  const store = recorder.store ?? pendingStore;
+  const reference = useReference(store, prefs, setPrefs);
 
   useEffect(() => {
     client.connect();
@@ -264,6 +272,15 @@ export function App({ conn }: { conn: Connection }) {
             <small>°C/min</small>
           </span>
         </div>
+        {reference.curve && (
+          <ReferenceReadout
+            chargeMs={view.chargeMs}
+            curve={reference.curve}
+            currentBt={faults.bt ? null : (latest?.bt ?? null)}
+            dropMs={view.milestones.DROP ?? null}
+            nowMs={nowMs}
+          />
+        )}
         {prefs.channels.et && readout('et', 'ET 環境', latest?.et ?? null)}
         {prefs.channels.xt && readout('xt', 'XT 排氣', latest?.xt ?? null)}
         <div className="readout time">
@@ -285,6 +302,7 @@ export function App({ conn }: { conn: Connection }) {
               {chip('xt', 'XT')}
               {chip('btRor', 'BT RoR')}
               {chip('etRor', 'ET RoR')}
+              <ReferencePicker reference={reference} store={store} />
             </div>
             {canFullscreen && (
               <button
@@ -297,7 +315,7 @@ export function App({ conn }: { conn: Connection }) {
               </button>
             )}
           </div>
-          <Chart data={view.chart} markers={markers} theme={theme} visible={visible} />
+          <Chart data={view.chart} markers={markers} reference={reference.curve} theme={theme} visible={visible} />
           <p className="chart-hint">拖曳可放大時間範圍，雙擊恢復跟隨最新資料。RoR 視窗 {prefs.rorWindowS} 秒。</p>
         </section>
 

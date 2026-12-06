@@ -22,6 +22,9 @@
   --marker: #b3a594;
   --marker-bg: #efe6da;
   --marker-text: #5d4f43;
+  --ref-bt: rgba(128, 90, 170, 0.8);
+  --ref-ror: rgba(128, 90, 170, 0.55);
+  --ref-marker: rgba(128, 90, 170, 0.5);
   --ph-drying: #8fb569;
   --ph-maillard: #d9a441;
   --ph-development: #b5562b;
@@ -58,6 +61,9 @@
   --marker: #6d6055;
   --marker-bg: #2e251f;
   --marker-text: #d8cbbd;
+  --ref-bt: rgba(196, 168, 236, 0.75);
+  --ref-ror: rgba(196, 168, 236, 0.7);
+  --ref-marker: rgba(196, 168, 236, 0.45);
   --ph-drying: #6f9a4a;
   --ph-maillard: #c08a2a;
   --ph-development: #e0703f;
@@ -1404,4 +1410,80 @@ button.danger-text {
   .history-item > .row-actions {
     grid-column: 2;
   }
+
+/* ===== 參考曲線 ===== */
+.readout.ref {
+  --c: var(--ref-bt);
+}
+.readout.ref .readout-value {
+  color: var(--text);
+}
+.readout-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip.ref {
+  --c: var(--ref-bt);
+  max-width: 280px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chip.ref i {
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px);
+}
+.tag-sim {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.ref-current {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.ref-current small {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.ref-note {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.ref-error {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--danger);
+}
+.ref-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.ref-list button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.ref-list button.on {
+  border-color: var(--accent);
+}
+.ref-list small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }
