@@ -189,3 +189,24 @@ describe('DeviceClient × VirtualDevice', () => {
     expect(client.sessionId).toBe(net.device.currentSessionId);
   });
 });
+
+describe('DeviceClient 連線被瀏覽器拒絕', () => {
+  it('建立 WebSocket 時丟出例外（混合內容）不會拋出，並記錄原因、停止重連', () => {
+    let attempts = 0;
+    const scheduled: (() => void)[] = [];
+    const client = new DeviceClient(
+      'ws://example/ws',
+      () => {
+        attempts++;
+        throw new Error('An insecure WebSocket connection may not be initiated from a page loaded over HTTPS.');
+      },
+      { schedule: (fn) => scheduled.push(fn) },
+    );
+    expect(() => client.connect()).not.toThrow();
+    expect(client.link).toBe('closed');
+    expect(client.linkError).toContain('insecure WebSocket');
+    expect(client.notices.at(-1)).toContain('無法建立連線');
+    expect(scheduled).toHaveLength(0);
+    expect(attempts).toBe(1);
+  });
+});

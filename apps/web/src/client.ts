@@ -53,6 +53,8 @@ export class DeviceClient {
   notices: string[] = [];
   received = 0;
   duplicates = 0;
+  /** 瀏覽器拒絕建立連線（例如 HTTPS 頁面連 ws://）時的原因；重試也不會成功，因此停止重連。 */
+  linkError: string | null = null;
   /** 每次狀態變動遞增，供 React useSyncExternalStore 判斷更新。 */
   version = 0;
 
@@ -122,7 +124,18 @@ export class DeviceClient {
   private open(): void {
     this.link = 'connecting';
     this.emit();
-    const socket = this.factory(this.url);
+    let socket: SocketLike;
+    try {
+      socket = this.factory(this.url);
+    } catch (e) {
+      // 例如 HTTPS 頁面連不加密的 ws://（混合內容）會同步丟出例外；不可讓整個介面當掉
+      this.link = 'closed';
+      this.linkError = (e as Error).message || String(e);
+      this.notice(`無法建立連線：${this.linkError}`);
+      this.emit();
+      return;
+    }
+    this.linkError = null;
     this.socket = socket;
     socket.onopen = () => {
       this.link = 'open';

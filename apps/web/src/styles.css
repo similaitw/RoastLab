@@ -1101,3 +1101,56 @@ input[role='switch']:disabled {
     flex-shrink: 0;
   }
 }
+
+/* ===== 展示模式與連線錯誤 ===== */
+.banner.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.banner a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px dashed var(--warn);
+  background: var(--panel);
+  font-size: 0.85rem;
+}
+
+.demo-title b {
+  color: var(--warn);
+}
+
+.demo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.segmented.small {
+  grid-template-columns: repeat(4, auto);
+}
+
+.segmented.small button {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+.demo-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
