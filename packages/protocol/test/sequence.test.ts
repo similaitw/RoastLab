@@ -63,3 +63,30 @@ describe('RecordDeduper', () => {
     expect(d.accept(rec('b1', 's2', 0))).toBe(true);
   });
 });
+
+describe('RecordDeduper 內容衝突', () => {
+  const rec = (seq: number, bt: number | null = 100) =>
+    ({ v: 1, type: 'sample', boot_id: 'b', session_id: 's', seq, elapsed_ms: seq * 500, bt, et: 200, xt: null }) as const;
+
+  it('重送相同內容（鍵順序不同）為 duplicate', () => {
+    const d = new RecordDeduper();
+    expect(d.check(rec(0))).toBe('new');
+    const reordered = { xt: null, et: 200, bt: 100, elapsed_ms: 0, seq: 0, session_id: 's', boot_id: 'b', type: 'sample', v: 1 } as const;
+    expect(d.check(reordered)).toBe('duplicate');
+    expect(d.conflicts).toBe(0);
+  });
+
+  it('同序號不同內容為 conflict，accept 仍回傳 false（保留先收到的資料）', () => {
+    const d = new RecordDeduper();
+    expect(d.accept(rec(0, 100))).toBe(true);
+    expect(d.check(rec(0, 101))).toBe('conflict');
+    expect(d.accept(rec(0, 102))).toBe(false);
+    expect(d.conflicts).toBe(2);
+  });
+
+  it('不同 boot 的同序號互不影響', () => {
+    const d = new RecordDeduper();
+    d.check(rec(0));
+    expect(d.check({ ...rec(0, 50), boot_id: 'b2' })).toBe('new');
+  });
+});

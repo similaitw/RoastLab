@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "packages/*/scripts", "simulator/src", "simulator/test"]
+  "include": ["packages/*/src", "packages/*/test", "packages/*/scripts", "simulator/src", "simulator/test", "apps/cli/src", "apps/cli/test"]
 }

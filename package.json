@@ -13,7 +13,8 @@
     "sim": "pnpm --filter @roastlab/simulator start",
     "gen:schema": "pnpm --filter @roastlab/protocol gen:schema",
     "web": "pnpm --filter @roastlab/web dev",
-    "dev:sim": "pnpm sim -- --ws 8765 --manual"
+    "dev:sim": "pnpm sim -- --ws 8765 --manual",
+    "roastlab": "pnpm --filter @roastlab/cli start"
   },
   "devDependencies": {
     "@types/node": "24.9.1",

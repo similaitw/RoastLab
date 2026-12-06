@@ -1,0 +1,1 @@
+{"description":"通道有故障碼卻仍帶溫度值","input":{"v":1,"type":"sample","boot_id":"b1","session_id":"s1","seq":3,"elapsed_ms":1500,"bt":0,"et":200.5,"xt":null,"faults":{"bt":"open"}},"expect":"invalid_message"}
