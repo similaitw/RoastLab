@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.env
+.env.*
+# 私人烘焙紀錄與學習歷程不入庫
+records/
+private/

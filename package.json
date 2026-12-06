@@ -1,0 +1,23 @@
+{
+  "name": "roastlab",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RoastLab 咖啡烘豆監控系統（規格與模擬階段）",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "roastlab": "apps/cli/bin/roastlab.ts"
+  },
+  "scripts": {
+    "roastlab": "node apps/cli/bin/roastlab.ts",
+    "test": "node --test \"packages/**/*.test.ts\" \"simulator/**/*.test.ts\" \"apps/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}
