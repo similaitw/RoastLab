@@ -1,0 +1,23 @@
+{
+  "description": "入豆後 RoR 大幅負值以整數顯示",
+  "input": {
+    "state": "ROASTING",
+    "bt": 67.75,
+    "et": 180.25,
+    "xt": 180.0,
+    "btRor": -134.1,
+    "elapsedMs": 90000,
+    "chargeMs": 60000,
+    "dryEndMs": null,
+    "fcStartMs": null,
+    "dropMs": null,
+    "wifiClients": 1,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0
+  },
+  "expected": [
+    "B 67.8 R -134 W1",
+    "E180.3 00:30 DRY"
+  ]
+}

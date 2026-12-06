@@ -1,0 +1,26 @@
+{
+  "description": "BT 短路與 SD 異常：溫度欄顯示 SHORT，RoR 無效",
+  "input": {
+    "state": "ROASTING",
+    "bt": null,
+    "et": 225.0,
+    "xt": 180.0,
+    "btRor": null,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 0,
+    "usb": true,
+    "storageOk": false,
+    "clockS": 3,
+    "faults": {
+      "bt": "short_gnd"
+    }
+  },
+  "expected": [
+    "BSHORT R --.- U ",
+    "!BT SHORT SD ERR"
+  ]
+}

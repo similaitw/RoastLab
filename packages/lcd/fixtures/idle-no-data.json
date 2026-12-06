@@ -1,0 +1,23 @@
+{
+  "description": "待機且無資料：不顯示 0",
+  "input": {
+    "state": "IDLE",
+    "bt": null,
+    "et": null,
+    "xt": null,
+    "btRor": null,
+    "elapsedMs": 0,
+    "chargeMs": null,
+    "dryEndMs": null,
+    "fcStartMs": null,
+    "dropMs": null,
+    "wifiClients": 0,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0
+  },
+  "expected": [
+    "B --.- R --.- --",
+    "E --.- --:-- IDL"
+  ]
+}

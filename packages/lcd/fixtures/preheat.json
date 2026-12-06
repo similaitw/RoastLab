@@ -1,0 +1,23 @@
+{
+  "description": "預熱：P 開頭監測時間，負 RoR 與無連線",
+  "input": {
+    "state": "PREHEAT",
+    "bt": 190.0,
+    "et": 205.5,
+    "xt": 180.0,
+    "btRor": -2.5,
+    "elapsedMs": 90000,
+    "chargeMs": null,
+    "dryEndMs": null,
+    "fcStartMs": null,
+    "dropMs": null,
+    "wifiClients": 0,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0
+  },
+  "expected": [
+    "B190.0 R -2.5 --",
+    "E205.5 P1:30 PRE"
+  ]
+}

@@ -1,16 +1,19 @@
 {
   "name": "roastlab",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
     "check": "pnpm typecheck && pnpm test",
     "sim": "pnpm --filter @roastlab/simulator start",
-    "gen:schema": "pnpm --filter @roastlab/protocol gen:schema"
+    "gen:schema": "pnpm --filter @roastlab/protocol gen:schema",
+    "web": "pnpm --filter @roastlab/web dev",
+    "dev:sim": "pnpm sim -- --ws 8765 --manual"
   },
   "devDependencies": {
     "@types/node": "24.9.1",

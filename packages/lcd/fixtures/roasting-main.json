@@ -1,0 +1,23 @@
+{
+  "description": "一爆當下主頁",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": 225.0,
+    "xt": 180.0,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "E225.0 08:52 DEV"
+  ]
+}

@@ -10,4 +10,4 @@
 8. 實機烘焙、校正、長時間及斷線測試。
 9. 選用雲端備份與外殼；自動控制另立安全評估。
 里程碑對應：M0＝步驟 0；M1＝步驟 1–2；M2＝步驟 3；M3＝步驟 4、6。詳見 [TECH_REVIEW](TECH_REVIEW.md)。
-目前：M0 軟體部分完成（protocol、roast-engine、simulator、CI）；韌體 native 測試待 M1 建立 PlatformIO 專案時接上共用向量。其餘階段尚未開始。
+目前：M0 軟體部分完成；步驟 3 的 Web 介面初版完成並以模擬器驗證（尚未部署到 ESP32、尚無 Playwright 自動化 E2E）。韌體 native 測試待 M1 建立 PlatformIO 專案時接上共用向量。

@@ -5,7 +5,7 @@
 ## 必要需求
 - Android 手機、筆電、平板即時同步；Wi-Fi STA/AP、BLE、USB Serial。
 - ESP32 優先；Arduino Nano 備用，需外部無線模組或主機。
-- MAX31855 ×2（BT、ET），MAX6675 ×1（XT，可命名）；LCD 顯示溫度、時間、RoR、連線與階段。
+- MAX31855 ×2（BT、ET），MAX6675 ×1（XT，可命名）；LCD 1602 顯示溫度、時間、RoR、連線與階段（版面見 HARDWARE）。
 - 取樣 0.5 秒、預設每秒保存、RoR 預設 15 秒線性迴歸視窗，可調 5–60 秒；無效值不得當作零。
 - 烘焙狀態：待機、預熱監測、入豆後烘焙、下豆、冷卻、完成。手動事件 CHARGE、TP、DRY_END、FC_START、FC_END、SC_START、SC_END、DROP、COOL_END；TP 可輔助偵測，事件可修正。POWER、AIRFLOW、RPM 手動紀錄。
 - 即時 BT/ET/XT、BT/ET RoR、雙 Y 軸、縮放、游標、全螢幕、事件標記、火力風門紀錄及警示；深淺主題、手機響應式介面。

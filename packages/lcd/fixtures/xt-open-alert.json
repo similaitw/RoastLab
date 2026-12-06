@@ -1,0 +1,26 @@
+{
+  "description": "XT 斷偶：副頁改為警示，主頁不受影響",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": 225.0,
+    "xt": null,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 3,
+    "faults": {
+      "xt": "open"
+    }
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "!XT OPEN        "
+  ]
+}

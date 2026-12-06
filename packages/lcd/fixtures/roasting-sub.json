@@ -1,0 +1,23 @@
+{
+  "description": "第 4 秒切到副頁顯示 XT 與 SD",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": 225.0,
+    "xt": 180.0,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 4
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "X180.0 SD OK    "
+  ]
+}

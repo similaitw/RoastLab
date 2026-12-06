@@ -23,7 +23,10 @@ const PRESET_FAULTS: Record<string, Fault> = {
   'sd-fail': { kind: 'storage_failure', from_ms: 300_000, to_ms: 310_000 },
 };
 
+// pnpm 會把 `pnpm sim -- --ws 8765` 中的 `--` 原樣傳入，需略過
+const argv = process.argv.slice(2);
 const { values } = parseArgs({
+  args: argv[0] === '--' ? argv.slice(1) : argv,
   options: {
     ws: { type: 'string' },
     stdout: { type: 'boolean', default: false },

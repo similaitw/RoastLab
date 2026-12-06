@@ -38,8 +38,8 @@
 - FreeRTOS：取樣任務獨立且高優先權，經佇列交給 LCD／SD／通訊任務；通訊或 SD 卡住不影響取樣。
 - BLE 用 NimBLE-Arduino（記憶體占用較原生 Bluedroid 小，利於 Wi‑Fi 與 BLE 並存）。
 - 網路：ESPAsyncWebServer + WebSocket；JSON 用 ArduinoJson。
-- LCD：LovyanGFX 或 TFT_eSPI；2004 I2C 簡化版用 LiquidCrystal_I2C。
-- 板型建議候選：ESP32-S3（較大 RAM／可選 PSRAM、原生 USB），仍待使用者確認；未定前不指定腳位。
+- LCD：已選 1602 字元型，I2C 背板用 LiquidCrystal_I2C 類函式庫（版本待鎖定）；版面見 HARDWARE。
+- 板型：已選 ESP32（傳統款）。RAM 較 S3 小，Wi‑Fi＋BLE 並存更需 NimBLE；USB 經板載 USB‑UART 晶片，非原生 USB。未定開發板前不指定腳位。
 - 時間：無 RTC 時由主機於 hello 後下發時間；樣本仍以單調 `elapsed_ms` 為準。
 
 ### 6. SD 紀錄格式
@@ -77,6 +77,6 @@ GitHub Actions：lint、Vitest、`pio test -e native`、`pio run`（ESP32 建置
 `H:\AI_Project\roast-master` 為早期原型（Arduino 雙通道 `BT,ET` 文字輸出 + Node SerialPort/Socket.io + React + Supabase）。其資料格式無序號、無無效值表示，不符本規格；不直接沿用，僅參考其模擬升溫段落與 UI 想法。
 
 ## 五、待使用者決定
-1. ESP32 板型（建議 ESP32-S3）與 LCD 型號。
-2. 授權（MIT／Apache-2.0／GPL-3.0）。
+1. ~~板型與 LCD~~：已選 ESP32 與 LCD 1602（2026-12-06）；開發板確切型號、I2C 背板待確認。
+2. ~~授權~~：MIT（2026-12-06）。
 3. 是否同意 M1 先做 Artisan TC4 相容。

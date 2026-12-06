@@ -1,0 +1,23 @@
+{
+  "description": "冷卻：時間凍結為總烘焙時間",
+  "input": {
+    "state": "COOLING",
+    "bt": 120.0,
+    "et": 190.0,
+    "xt": 180.0,
+    "btRor": -30.0,
+    "elapsedMs": 900000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": 689000,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0
+  },
+  "expected": [
+    "B120.0 R-30.0 W2",
+    "E190.0 10:29 COL"
+  ]
+}
