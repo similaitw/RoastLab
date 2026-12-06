@@ -11,6 +11,10 @@ import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
 import { DemoBar } from './components/DemoBar';
 import type { Connection } from './connection';
+import { createMemoryStore } from './history/types';
+import { useReference } from './reference/useReference';
+import { ReferencePicker } from './components/ReferencePicker';
+import { ReferenceReadout } from './components/ReferenceReadout';
 
 
 const storage = (() => {
@@ -89,6 +93,9 @@ export function App({ conn }: { conn: Connection }) {
     savePrefs(storage, p);
   }, []);
   const theme = useResolvedTheme(prefs.theme);
+  // TODO(合併紀錄儲存)：佔位用記憶體 store，重新整理即清空；合併時換成 IndexedDB 實作的 RoastStore。
+  const [store] = useState(createMemoryStore);
+  const reference = useReference(store, prefs, setPrefs);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [clockS, setClockS] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -258,6 +265,15 @@ export function App({ conn }: { conn: Connection }) {
             <small>°C/min</small>
           </span>
         </div>
+        {reference.curve && (
+          <ReferenceReadout
+            chargeMs={view.chargeMs}
+            curve={reference.curve}
+            currentBt={faults.bt ? null : (latest?.bt ?? null)}
+            dropMs={view.milestones.DROP ?? null}
+            nowMs={nowMs}
+          />
+        )}
         {prefs.channels.et && readout('et', 'ET 環境', latest?.et ?? null)}
         {prefs.channels.xt && readout('xt', 'XT 排氣', latest?.xt ?? null)}
         <div className="readout time">
@@ -279,6 +295,7 @@ export function App({ conn }: { conn: Connection }) {
               {chip('xt', 'XT')}
               {chip('btRor', 'BT RoR')}
               {chip('etRor', 'ET RoR')}
+              <ReferencePicker reference={reference} store={store} />
             </div>
             {canFullscreen && (
               <button
@@ -291,7 +308,7 @@ export function App({ conn }: { conn: Connection }) {
               </button>
             )}
           </div>
-          <Chart data={view.chart} markers={markers} theme={theme} visible={visible} />
+          <Chart data={view.chart} markers={markers} reference={reference.curve} theme={theme} visible={visible} />
           <p className="chart-hint">拖曳可放大時間範圍，雙擊恢復跟隨最新資料。RoR 視窗 {prefs.rorWindowS} 秒。</p>
         </section>
 

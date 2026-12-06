@@ -13,6 +13,8 @@ export interface Prefs {
   ror: { bt: boolean; et: boolean };
   rorWindowS: number;
   theme: ThemePref;
+  /** 選定的參考曲線紀錄 id（RoastStore 內）；null＝未選。舊版設定沒有此欄位時視為 null。 */
+  referenceId: string | null;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -20,6 +22,7 @@ export const DEFAULT_PREFS: Prefs = {
   ror: { bt: true, et: false },
   rorWindowS: 15,
   theme: 'auto',
+  referenceId: null,
 };
 
 export const PREFS_KEY = 'roastlab.prefs.v1';
@@ -46,6 +49,7 @@ export function parsePrefs(raw: string | null): Prefs {
     ror: { bt: bool(ror.bt, DEFAULT_PREFS.ror.bt), et: bool(ror.et, DEFAULT_PREFS.ror.et) },
     rorWindowS: windowOk ? w : DEFAULT_PREFS.rorWindowS,
     theme: d.theme === 'light' || d.theme === 'dark' || d.theme === 'auto' ? d.theme : DEFAULT_PREFS.theme,
+    referenceId: typeof d.referenceId === 'string' && d.referenceId.length > 0 ? d.referenceId : DEFAULT_PREFS.referenceId,
   };
 }
 
