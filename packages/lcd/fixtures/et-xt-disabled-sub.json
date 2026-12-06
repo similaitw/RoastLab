@@ -1,0 +1,28 @@
+{
+  "description": "ET、XT 皆關閉：副頁只顯示 SD 狀態",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": 225,
+    "xt": null,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 3,
+    "faults": {},
+    "enabled": {
+      "et": false,
+      "xt": false
+    }
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "SD OK           "
+  ]
+}

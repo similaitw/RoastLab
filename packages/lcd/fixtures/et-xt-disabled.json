@@ -1,0 +1,31 @@
+{
+  "description": "ET、XT 皆關閉：主頁第一欄留白，ET 故障不警示",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": null,
+    "xt": null,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0,
+    "faults": {
+      "et": "open",
+      "xt": "open"
+    },
+    "enabled": {
+      "et": false,
+      "xt": false
+    }
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "       08:52 DEV"
+  ]
+}

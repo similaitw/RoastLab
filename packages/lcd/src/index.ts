@@ -22,7 +22,15 @@ export interface LcdInput {
   storageOk: boolean;
   /** 單調秒數，用於第 2 行輪替 */
   clockS: number;
+  /**
+   * 選用通道是否啟用（未安裝探棒時關閉）；省略視為啟用。BT 為必要通道，不可關閉。
+   * 關閉的通道不顯示、不發出故障警示；原始資料照常記錄。
+   */
+  enabled?: Partial<Record<'et' | 'xt', boolean>>;
 }
+
+export const isEnabled = (input: Pick<LcdInput, 'enabled'>, ch: Channel): boolean =>
+  ch === 'bt' || input.enabled?.[ch] !== false;
 
 export const PAGE_SECONDS = 3;
 
@@ -90,9 +98,10 @@ function connection(input: Pick<LcdInput, 'wifiClients' | 'usb'>): string {
 }
 
 /** 警示文字；無警示為 null。 */
-export function alertText(input: Pick<LcdInput, 'faults' | 'storageOk'>): string | null {
+export function alertText(input: Pick<LcdInput, 'faults' | 'storageOk' | 'enabled'>): string | null {
   const parts: string[] = [];
   for (const ch of ['bt', 'et', 'xt'] as const) {
+    if (!isEnabled(input, ch)) continue;
     const f = input.faults?.[ch];
     if (f) parts.push(`${ch.toUpperCase()} ${FAULT_TEXT[f]}`);
   }
@@ -102,12 +111,20 @@ export function alertText(input: Pick<LcdInput, 'faults' | 'storageOk'>): string
 
 const fit = (s: string) => s.padEnd(LCD_COLS).slice(0, LCD_COLS);
 
+/**
+ * 第 2 行主頁第一欄：ET 啟用時顯示 ET；ET 關閉而 XT 啟用時改顯示 XT；兩者皆關閉時留白。
+ * 副頁：主頁未顯示 XT 且 XT 啟用時顯示 XT 與 SD；否則只顯示 SD 狀態。
+ */
 export function formatLcd(input: LcdInput): [string, string] {
   const f = input.faults ?? {};
+  const et = isEnabled(input, 'et');
+  const xt = isEnabled(input, 'xt');
   const line1 = `B${formatTemp(input.bt, f.bt)} R${formatRoR(input.btRor)} ${connection(input)}`;
-  const main = `E${formatTemp(input.et, f.et)} ${formatTime(input)} ${phaseCode(input)}`;
+  const first = et ? `E${formatTemp(input.et, f.et)}` : xt ? `X${formatTemp(input.xt, f.xt)}` : ' '.repeat(6);
+  const main = `${first} ${formatTime(input)} ${phaseCode(input)}`;
   const alert = alertText(input);
   const secondPage = Math.floor(input.clockS / PAGE_SECONDS) % 2 === 1;
-  const sub = alert ?? `X${formatTemp(input.xt, f.xt)} ${input.storageOk ? 'SD OK' : 'SD ERR'}`;
+  const sd = input.storageOk ? 'SD OK' : 'SD ERR';
+  const sub = alert ?? (et && xt ? `X${formatTemp(input.xt, f.xt)} ${sd}` : sd);
   return [fit(line1), fit(secondPage ? sub : main)];
 }

@@ -1,0 +1,29 @@
+{
+  "description": "XT 關閉：斷偶不警示，副頁只顯示 SD",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": 225,
+    "xt": null,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 3,
+    "faults": {
+      "xt": "open"
+    },
+    "enabled": {
+      "xt": false
+    }
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "SD OK           "
+  ]
+}
