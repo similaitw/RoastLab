@@ -10,6 +10,9 @@ import { ActionPanel } from './components/ActionPanel';
 import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
 import { DemoBar } from './components/DemoBar';
+import { HistoryPanel } from './components/HistoryPanel';
+import { RecorderControls } from './components/RecorderControls';
+import { useRecorder } from './history/useRecorder';
 import type { Connection } from './connection';
 
 
@@ -92,6 +95,8 @@ export function App({ conn }: { conn: Connection }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [clockS, setClockS] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const recorder = useRecorder(client, version, (text, kind) => setToast({ id: Date.now(), text, kind }));
 
   useEffect(() => {
     client.connect();
@@ -229,6 +234,7 @@ export function App({ conn }: { conn: Connection }) {
             <i />
             {client.link === 'open' ? '已連線' : client.link === 'connecting' ? '連線中' : '重連中'}
           </span>
+          <RecorderControls onOpen={() => setHistoryOpen(true)} recorder={recorder} />
           <button className="icon-btn" onClick={() => setSettingsOpen(true)} type="button" aria-label="顯示設定" title="顯示設定">
             ⚙
           </button>
@@ -343,6 +349,14 @@ export function App({ conn }: { conn: Connection }) {
         </div>
       )}
 
+      <HistoryPanel
+        onClose={() => setHistoryOpen(false)}
+        open={historyOpen}
+        persistent={recorder.persistent}
+        revision={recorder.revision}
+        store={recorder.store}
+        theme={theme}
+      />
       <SettingsSheet onChange={setPrefs} onClose={() => setSettingsOpen(false)} open={settingsOpen} prefs={prefs} />
     </div>
   );
