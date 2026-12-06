@@ -45,6 +45,40 @@ function useResolvedTheme(pref: Prefs['theme']): 'light' | 'dark' {
   return theme;
 }
 
+/**
+ * 烘焙中讓螢幕保持常亮（Screen Wake Lock）。只在 HTTPS 或 localhost 可用；
+ * 以 http://IP 連線時瀏覽器不提供，回傳 false 讓介面提示使用者自行調整螢幕逾時。
+ */
+function useWakeLock(active: boolean): boolean {
+  const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator && window.isSecureContext;
+  useEffect(() => {
+    if (!active || !supported) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const request = () => {
+      navigator.wakeLock
+        .request('screen')
+        .then((l) => {
+          if (cancelled) void l.release();
+          else lock = l;
+        })
+        .catch(() => undefined);
+    };
+    request();
+    // 切到背景會自動釋放，回到前景時重新取得
+    const onVisible = () => document.visibilityState === 'visible' && request();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      void lock?.release();
+    };
+  }, [active, supported]);
+  return supported;
+}
+
+const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled === true;
+
 const fmt = (v: number | null | undefined, digits = 1) => (v == null ? '--' : v.toFixed(digits));
 
 interface Toast {
@@ -104,6 +138,8 @@ export function App() {
   const suggested = nextSuggested(state, view.milestones);
   const settings = useMemo(() => lastSettings(client.events), [version]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = useMemo(() => seriesVisibility(prefs), [prefs]);
+  const monitoring = state === 'PREHEAT' || state === 'ROASTING' || state === 'COOLING';
+  const wakeLockOk = useWakeLock(monitoring);
 
   const markers = useMemo(() => {
     const out: Partial<Record<MilestoneEvent, number>> = {};
@@ -205,6 +241,10 @@ export function App() {
         </div>
       </header>
 
+      {monitoring && !wakeLockOk && (
+        <p className="banner">此連線無法讓螢幕保持常亮，烘焙時請把手機的自動鎖定調長，或保持觸碰螢幕。</p>
+      )}
+
       <section className="readouts">
         {readout('bt', 'BT 豆溫', latest?.bt ?? null)}
         <div className="readout ror">
@@ -236,14 +276,16 @@ export function App() {
               {chip('btRor', 'BT RoR')}
               {chip('etRor', 'ET RoR')}
             </div>
-            <button
-              className="ghost"
-              onClick={() => document.querySelector('.chart-panel')?.requestFullscreen?.()}
-              type="button"
-              title="全螢幕"
-            >
-              ⛶ 全螢幕
-            </button>
+            {canFullscreen && (
+              <button
+                className="ghost"
+                onClick={() => void document.querySelector('.chart-panel')?.requestFullscreen?.()}
+                type="button"
+                title="全螢幕"
+              >
+                ⛶ 全螢幕
+              </button>
+            )}
           </div>
           <Chart data={view.chart} markers={markers} theme={theme} visible={visible} />
           <p className="chart-hint">拖曳可放大時間範圍，雙擊恢復跟隨最新資料。RoR 視窗 {prefs.rorWindowS} 秒。</p>

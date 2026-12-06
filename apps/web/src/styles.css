@@ -275,6 +275,16 @@ kbd {
   background: var(--panel);
 }
 
+.banner {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--warn);
+  color: var(--warn);
+  background: var(--panel);
+  font-size: 0.82rem;
+}
+
 /* ===== 即時數值 ===== */
 .readouts {
   display: grid;

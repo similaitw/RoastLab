@@ -14,7 +14,8 @@
     "gen:schema": "pnpm --filter @roastlab/protocol gen:schema",
     "web": "pnpm --filter @roastlab/web dev",
     "dev:sim": "pnpm sim -- --ws 8765 --manual",
-    "roastlab": "pnpm --filter @roastlab/cli start"
+    "roastlab": "pnpm --filter @roastlab/cli start",
+    "web:lan": "pnpm --filter @roastlab/web dev --host"
   },
   "devDependencies": {
     "@types/node": "24.9.1",
