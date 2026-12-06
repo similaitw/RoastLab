@@ -1,0 +1,1 @@
+{"description":"命令缺 request_id 無法冪等","input":{"v":1,"type":"command","session_id":"s1","action":"mark_event","params":{"event":"DROP"}},"expect":"invalid_message"}

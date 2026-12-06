@@ -1,0 +1,1 @@
+{"description":"模擬器 hello，simulated 必為 true","message":{"v":1,"type":"hello","boot_id":"boot-1","device":{"model":"roastlab-sim","firmware":"0.1.0","simulated":true},"protocol_versions":[1],"channels":["bt","et","xt"],"transports":["wifi","usb"],"sample_interval_ms":500}}

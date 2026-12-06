@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+*.log
+# 私人烘焙紀錄不入庫
+records/

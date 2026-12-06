@@ -1,0 +1,1 @@
+{"description":"手動入豆事件","message":{"v":1,"type":"event","session_id":"s1","boot_id":"boot-1","seq":45,"elapsed_ms":22300,"event":"CHARGE","value":null,"source":"manual","request_id":"req-1"}}

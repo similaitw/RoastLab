@@ -1,0 +1,1 @@
+{"description":"補傳結束並回報裝置端也遺失的區間","message":{"v":1,"type":"history_end","request_id":"req-3","last_seq":250,"missing":[[120,124]]}}

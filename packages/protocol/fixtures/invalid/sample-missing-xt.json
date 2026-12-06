@@ -1,0 +1,1 @@
+{"description":"缺欄位不得預設為 0，必須以 null 明示","input":{"v":1,"type":"sample","session_id":"s1","boot_id":"boot-1","seq":1,"elapsed_ms":0,"bt":1,"et":1},"expect":"invalid_message"}

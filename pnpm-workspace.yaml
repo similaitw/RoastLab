@@ -1,0 +1,7 @@
+packages:
+  - packages/*
+  - simulator
+
+# 僅允許 esbuild（vitest/tsx 依賴）執行安裝腳本
+allowBuilds:
+  esbuild: true

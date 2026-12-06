@@ -1,0 +1,26 @@
+{
+  "description": "缺 CHARGE：所有相對時間皆未知，不以 0 代替",
+  "input": {
+    "events": [
+      {
+        "event": "FC_START",
+        "elapsed_ms": 480000,
+        "value": null
+      },
+      {
+        "event": "DROP",
+        "elapsed_ms": 600000,
+        "value": null
+      }
+    ]
+  },
+  "expected": {
+    "totalMs": null,
+    "dryingMs": null,
+    "maillardMs": null,
+    "developmentMs": 120000,
+    "dtrPct": null,
+    "weightLossPct": null,
+    "eventTimes": {}
+  }
+}

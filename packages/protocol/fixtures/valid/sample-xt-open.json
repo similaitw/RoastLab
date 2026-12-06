@@ -1,0 +1,1 @@
+{"description":"XT 斷偶：值為 null 並附故障碼，其他通道不受影響","message":{"v":1,"type":"sample","session_id":"s1","boot_id":"boot-1","seq":43,"elapsed_ms":21500,"bt":125.5,"et":190.75,"xt":null,"faults":{"xt":"open"}}}

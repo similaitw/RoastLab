@@ -1,0 +1,1 @@
+{"description":"同 request_id 重送：回覆原結果且 replayed=true","message":{"v":1,"type":"ack","request_id":"req-2","ok":true,"event_seq":812,"session_id":"s1","error":null,"replayed":true}}

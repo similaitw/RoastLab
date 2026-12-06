@@ -1,0 +1,1 @@
+{"description":"SD 拔除：storage.ok=false 且剩餘空間未知","message":{"v":1,"type":"status","boot_id":"boot-1","session_id":"s1","state":"ROASTING","last_seq":900,"storage":{"ok":false,"free_bytes":null}}}

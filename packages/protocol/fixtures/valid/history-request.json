@@ -1,0 +1,1 @@
+{"description":"從 seq 99 之後補傳","message":{"v":1,"type":"history_request","request_id":"req-3","boot_id":"boot-1","session_id":"s1","after_seq":99}}

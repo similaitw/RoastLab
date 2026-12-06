@@ -1,0 +1,1 @@
+{"description":"負序號","input":{"v":1,"type":"sample","session_id":"s1","boot_id":"boot-1","seq":-1,"elapsed_ms":0,"bt":1,"et":1,"xt":null},"expect":"invalid_message"}

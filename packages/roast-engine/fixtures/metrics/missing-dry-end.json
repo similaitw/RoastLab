@@ -1,0 +1,37 @@
+{
+  "description": "缺 DRY_END：乾燥與梅納未知，發展時間與 DTR 仍可算",
+  "input": {
+    "events": [
+      {
+        "event": "CHARGE",
+        "elapsed_ms": 0,
+        "value": null
+      },
+      {
+        "event": "FC_START",
+        "elapsed_ms": 480000,
+        "value": null
+      },
+      {
+        "event": "DROP",
+        "elapsed_ms": 600000,
+        "value": null
+      }
+    ],
+    "greenWeightG": null,
+    "roastedWeightG": 170
+  },
+  "expected": {
+    "totalMs": 600000,
+    "dryingMs": null,
+    "maillardMs": null,
+    "developmentMs": 120000,
+    "dtrPct": 20,
+    "weightLossPct": null,
+    "eventTimes": {
+      "CHARGE": 0,
+      "FC_START": 480000,
+      "DROP": 600000
+    }
+  }
+}

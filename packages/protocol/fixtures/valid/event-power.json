@@ -1,0 +1,1 @@
+{"description":"火力紀錄帶數值","message":{"v":1,"type":"event","session_id":"s1","boot_id":"boot-1","seq":46,"elapsed_ms":30000,"event":"POWER","value":70,"source":"manual","request_id":null}}

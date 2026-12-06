@@ -1,0 +1,60 @@
+{
+  "description": "完整事件：各階段時間與 DTR",
+  "input": {
+    "events": [
+      {
+        "event": "CHARGE",
+        "elapsed_ms": 60000,
+        "value": null
+      },
+      {
+        "event": "POWER",
+        "elapsed_ms": 60000,
+        "value": 80
+      },
+      {
+        "event": "TP",
+        "elapsed_ms": 120000,
+        "value": null
+      },
+      {
+        "event": "DRY_END",
+        "elapsed_ms": 300000,
+        "value": null
+      },
+      {
+        "event": "FC_START",
+        "elapsed_ms": 540000,
+        "value": null
+      },
+      {
+        "event": "DROP",
+        "elapsed_ms": 660000,
+        "value": null
+      },
+      {
+        "event": "COOL_END",
+        "elapsed_ms": 900000,
+        "value": null
+      }
+    ],
+    "greenWeightG": 200,
+    "roastedWeightG": 170
+  },
+  "expected": {
+    "totalMs": 600000,
+    "dryingMs": 240000,
+    "maillardMs": 240000,
+    "developmentMs": 120000,
+    "dtrPct": 20,
+    "weightLossPct": 15,
+    "eventTimes": {
+      "CHARGE": 0,
+      "TP": 60000,
+      "DRY_END": 240000,
+      "FC_START": 480000,
+      "DROP": 600000,
+      "COOL_END": 840000
+    }
+  }
+}

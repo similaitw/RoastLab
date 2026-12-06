@@ -1,0 +1,1 @@
+{"description":"標記一爆命令","message":{"v":1,"type":"command","request_id":"req-2","session_id":"s1","action":"mark_event","params":{"event":"FC_START"}}}

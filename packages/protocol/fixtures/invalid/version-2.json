@@ -1,0 +1,1 @@
+{"description":"未支援的協定版本","input":{"v":2,"type":"sample","session_id":"s1","boot_id":"boot-1","seq":1,"elapsed_ms":0,"bt":1,"et":1,"xt":1},"expect":"unsupported_version"}

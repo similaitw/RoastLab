@@ -1,0 +1,1 @@
+{"description":"全部通道無效仍是合法樣本，不得轉為 0","message":{"v":1,"type":"sample","session_id":"s1","boot_id":"boot-1","seq":44,"elapsed_ms":22000,"bt":null,"et":null,"xt":null,"faults":{"bt":"no_response","et":"no_response","xt":"no_response"}}}
