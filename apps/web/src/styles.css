@@ -1154,3 +1154,30 @@ input[role='switch']:disabled {
   gap: 6px;
   cursor: pointer;
 }
+
+/* 圖表空狀態提示：疊在繪圖區中央，不擋操作 */
+.chart-box {
+  position: relative;
+}
+
+.chart-panel:fullscreen .chart-box {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.chart-empty {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--grid);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+  white-space: nowrap;
+}

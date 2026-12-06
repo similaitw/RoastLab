@@ -3,6 +3,7 @@ import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import type { MilestoneEvent } from '@roastlab/protocol';
 import type { ChartData } from './derive';
+import { scaleUsable, tempRange, xRange } from './chartScales';
 
 export interface SeriesVisibility {
   bt: boolean;
@@ -70,8 +71,9 @@ export function Chart({ data, markers, theme, visible }: Props) {
       width: el.clientWidth,
       height: el.clientHeight,
       scales: {
-        x: { time: false },
-        temp: { auto: true },
+        // 範圍函式保證沒有資料時仍有刻度（見 chartScales.ts）
+        x: { time: false, range: (_u, min, max) => xRange(min, max) },
+        temp: { auto: true, range: (_u, min, max) => tempRange(min, max) },
         // RoR 固定合理範圍，避免入豆瞬間的大負值壓扁整條曲線
         ror: { range: [-10, 40] },
       },
@@ -91,7 +93,8 @@ export function Chart({ data, markers, theme, visible }: Props) {
       cursor: { drag: { x: true, y: false } },
       legend: { live: true },
       hooks: {
-        setSelect: [() => (userZoomed.current = true)],
+        // 只有真的拖曳出範圍才算放大；單純點一下不算
+        setSelect: [(u) => (userZoomed.current = u.select.width > 0)],
         draw: [
           (u) => {
             const ctx = u.ctx;
@@ -123,7 +126,9 @@ export function Chart({ data, markers, theme, visible }: Props) {
               ctx.setLineDash([]);
               ctx.fillStyle = css('--marker-bg');
               ctx.beginPath();
-              ctx.roundRect(lx, ly, w, h, 9 * dpr);
+              // 舊版 Safari 沒有 roundRect，退回直角矩形
+              if (typeof ctx.roundRect === 'function') ctx.roundRect(lx, ly, w, h, 9 * dpr);
+              else ctx.rect(lx, ly, w, h);
               ctx.fill();
               ctx.fillStyle = css('--marker-text');
               ctx.fillText(label, lx + 5 * dpr, ly + h / 2);
@@ -160,7 +165,13 @@ export function Chart({ data, markers, theme, visible }: Props) {
   }, [theme]);
 
   useEffect(() => {
-    plot.current?.setData(toAligned(data), !userZoomed.current);
+    const u = plot.current;
+    if (!u) return;
+    // 資料清空（重新開始、換批次）時取消放大，回到跟隨最新資料
+    if (data.x.length === 0) userZoomed.current = false;
+    const x = u.scales.x;
+    if (userZoomed.current && !scaleUsable(x?.min, x?.max)) userZoomed.current = false;
+    u.setData(toAligned(data), !userZoomed.current);
   }, [data, markers]);
 
   useEffect(() => {
@@ -172,5 +183,10 @@ export function Chart({ data, markers, theme, visible }: Props) {
     }
   }, [visible]);
 
-  return <div className="chart" ref={host} title="拖曳可放大時間範圍，雙擊恢復跟隨最新資料" />;
+  return (
+    <div className="chart-box">
+      <div className="chart" ref={host} title="拖曳可放大時間範圍，雙擊恢復跟隨最新資料" />
+      {data.x.length === 0 && <p className="chart-empty">尚無曲線資料：按「開始監測」後開始繪製</p>}
+    </div>
+  );
 }
