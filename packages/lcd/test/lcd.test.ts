@@ -52,6 +52,7 @@ describe('欄位格式', () => {
       usb: fc.boolean(),
       storageOk: fc.boolean(),
       clockS: fc.nat(100_000),
+      enabled: fc.record({ et: fc.boolean(), xt: fc.boolean() }, { requiredKeys: [] }),
     });
     fc.assert(
       fc.property(input, (i) => {

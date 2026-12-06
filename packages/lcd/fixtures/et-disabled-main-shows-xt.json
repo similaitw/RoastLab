@@ -1,0 +1,27 @@
+{
+  "description": "ET 關閉：主頁第一欄改顯示 XT",
+  "input": {
+    "state": "ROASTING",
+    "bt": 198.5,
+    "et": 225,
+    "xt": 180,
+    "btRor": 12.3,
+    "elapsedMs": 592000,
+    "chargeMs": 60000,
+    "dryEndMs": 358000,
+    "fcStartMs": 592000,
+    "dropMs": null,
+    "wifiClients": 2,
+    "usb": false,
+    "storageOk": true,
+    "clockS": 0,
+    "faults": {},
+    "enabled": {
+      "et": false
+    }
+  },
+  "expected": [
+    "B198.5 R+12.3 W2",
+    "X180.0 08:52 DEV"
+  ]
+}

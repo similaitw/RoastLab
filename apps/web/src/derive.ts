@@ -1,4 +1,4 @@
-import { isMilestone, type Event, type MilestoneEvent, type Sample, type Status } from '@roastlab/protocol';
+import { isMilestone, type Event, type MilestoneEvent, type RoastState, type Sample, type SettingEvent, type Status } from '@roastlab/protocol';
 import { computeMetrics, RoRCalculator, type RoastMetrics, type TimelineEvent } from '@roastlab/roast-engine';
 import type { LcdInput } from '@roastlab/lcd';
 
@@ -56,7 +56,13 @@ export function deriveView(samples: readonly Sample[], events: readonly Event[],
   };
 }
 
-export function lcdInput(view: RoastView, status: Status | null, clockS: number, connected: boolean): LcdInput {
+export function lcdInput(
+  view: RoastView,
+  status: Status | null,
+  clockS: number,
+  connected: boolean,
+  enabled: { et: boolean; xt: boolean } = { et: true, xt: true },
+): LcdInput {
   const s = view.latest;
   return {
     state: status?.state ?? 'IDLE',
@@ -76,6 +82,7 @@ export function lcdInput(view: RoastView, status: Status | null, clockS: number,
     // 尚未收到第一筆 status 前不顯示 SD 警示；收到後依裝置回報
     storageOk: status?.storage.ok ?? true,
     clockS,
+    enabled,
   };
 }
 
@@ -84,4 +91,66 @@ export function formatClock(ms: number | null): string {
   const sign = ms < 0 ? '-' : '';
   const s = Math.floor(Math.abs(ms) / 1000);
   return `${sign}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export type PhaseKey = 'drying' | 'maillard' | 'development';
+
+export interface PhaseSegment {
+  key: PhaseKey;
+  label: string;
+  /** 階段長度（毫秒）；進行中者算到目前。 */
+  ms: number;
+  active: boolean;
+}
+
+export interface PhaseProgress {
+  segments: PhaseSegment[];
+  /** 入豆至今（或至下豆）的總毫秒；未入豆為 null。 */
+  totalMs: number | null;
+  /** 目前 DTR（%）：發展中以目前時間計算；未到一爆為 null。 */
+  liveDtrPct: number | null;
+}
+
+/**
+ * 階段進度條：只依已標記事件與目前時間計算，缺事件的階段不出現，不推估未來時間。
+ */
+export function phaseProgress(milestones: Partial<Record<MilestoneEvent, number>>, nowMs: number): PhaseProgress {
+  const charge = milestones.CHARGE;
+  if (charge === undefined) return { segments: [], totalMs: null, liveDtrPct: null };
+  const end = milestones.DROP ?? nowMs;
+  const dry = milestones.DRY_END;
+  const fc = milestones.FC_START;
+  const running = milestones.DROP === undefined;
+  const segments: PhaseSegment[] = [];
+  const clamp = (ms: number) => Math.max(0, ms);
+  segments.push({ key: 'drying', label: '乾燥', ms: clamp((dry ?? (fc ?? end)) - charge), active: running && dry === undefined && fc === undefined });
+  if (dry !== undefined) segments.push({ key: 'maillard', label: '梅納', ms: clamp((fc ?? end) - dry), active: running && fc === undefined });
+  if (fc !== undefined) segments.push({ key: 'development', label: '發展', ms: clamp(end - fc), active: running });
+  const totalMs = clamp(end - charge);
+  const liveDtrPct = fc !== undefined && totalMs > 0 ? (clamp(end - fc) / totalMs) * 100 : null;
+  return { segments, totalMs, liveDtrPct };
+}
+
+/** 主要流程的下一個建議事件（僅作按鈕提示，可依實際狀況跳過）。 */
+const MAIN_FLOW: readonly MilestoneEvent[] = ['TP', 'DRY_END', 'FC_START', 'FC_END', 'DROP'];
+
+export function nextSuggested(state: RoastState, milestones: Partial<Record<MilestoneEvent, number>>): MilestoneEvent | null {
+  if (state === 'PREHEAT') return 'CHARGE';
+  if (state === 'COOLING') return 'COOL_END';
+  if (state !== 'ROASTING') return null;
+  // 已標記較後面的事件時，不再建議前面漏掉的事件
+  let last = -1;
+  MAIN_FLOW.forEach((e, i) => {
+    if (milestones[e] !== undefined) last = i;
+  });
+  return MAIN_FLOW.slice(last + 1).find((e) => milestones[e] === undefined) ?? null;
+}
+
+/** 各設定事件（火力、風門、轉速）最後一次的數值。 */
+export function lastSettings(events: readonly Event[]): Partial<Record<SettingEvent, number>> {
+  const out: Partial<Record<SettingEvent, number>> = {};
+  for (const e of events) {
+    if (!isMilestone(e.event) && e.value !== null) out[e.event as SettingEvent] = e.value;
+  }
+  return out;
 }

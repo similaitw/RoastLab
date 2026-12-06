@@ -4,12 +4,24 @@ import 'uplot/dist/uPlot.min.css';
 import type { MilestoneEvent } from '@roastlab/protocol';
 import type { ChartData } from './derive';
 
+export interface SeriesVisibility {
+  bt: boolean;
+  et: boolean;
+  xt: boolean;
+  btRor: boolean;
+  etRor: boolean;
+}
+
 interface Props {
   data: ChartData;
   /** 里程碑事件於 x 軸的秒數 */
   markers: Partial<Record<MilestoneEvent, number>>;
   theme: string;
+  visible: SeriesVisibility;
 }
+
+/** uPlot 數列索引（0 為 x 軸）。 */
+const SERIES_INDEX: Record<keyof SeriesVisibility, number> = { bt: 1, et: 2, xt: 3, btRor: 4, etRor: 5 };
 
 const MARKER_LABEL: Record<MilestoneEvent, string> = {
   CHARGE: '入豆',
@@ -33,18 +45,27 @@ const mmss = (sec: number) => {
 
 const toAligned = (d: ChartData): uPlot.AlignedData => [d.x, d.bt, d.et, d.xt, d.btRor, d.etRor];
 
-export function Chart({ data, markers, theme }: Props) {
+export function Chart({ data, markers, theme, visible }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const markersRef = useRef(markers);
   const userZoomed = useRef(false);
+  const visibleRef = useRef(visible);
   markersRef.current = markers;
+  visibleRef.current = visible;
 
   useEffect(() => {
     const el = host.current!;
     const text = css('--text-muted');
+    const fontSize = 11;
     const grid = css('--grid');
-    const axis = { stroke: text, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid } };
+    const axis = {
+      stroke: text,
+      font: `${fontSize}px system-ui, sans-serif`,
+      labelFont: `${fontSize}px system-ui, sans-serif`,
+      grid: { stroke: grid, width: 1 },
+      ticks: { stroke: grid },
+    };
     const opts: uPlot.Options = {
       width: el.clientWidth,
       height: el.clientHeight,
@@ -68,26 +89,45 @@ export function Chart({ data, markers, theme }: Props) {
         { label: 'ET RoR', scale: 'ror', stroke: css('--et-ror'), width: 1, dash: [2, 4], value: (_u, v) => (v == null ? '--' : v.toFixed(1)) },
       ],
       cursor: { drag: { x: true, y: false } },
+      legend: { live: true },
       hooks: {
         setSelect: [() => (userZoomed.current = true)],
         draw: [
           (u) => {
             const ctx = u.ctx;
-            const { top, height } = u.bbox;
+            const dpr = devicePixelRatio;
+            const { top, height, left, width } = u.bbox;
             ctx.save();
-            ctx.font = `${12 * devicePixelRatio}px system-ui, sans-serif`;
-            ctx.fillStyle = text;
-            ctx.strokeStyle = css('--marker');
-            ctx.setLineDash([4 * devicePixelRatio, 4 * devicePixelRatio]);
+            ctx.font = `600 ${11 * dpr}px system-ui, sans-serif`;
+            ctx.textBaseline = 'middle';
+            const entries = Object.entries(markersRef.current).sort((a, b) => a[1] - b[1]);
+            let lastRight = -Infinity;
             let row = 0;
-            for (const [name, sec] of Object.entries(markersRef.current)) {
+            for (const [name, sec] of entries) {
               const x = u.valToPos(sec, 'x', true);
-              if (x < u.bbox.left || x > u.bbox.left + u.bbox.width) continue;
+              if (x < left || x > left + width) continue;
+              ctx.strokeStyle = css('--marker');
+              ctx.lineWidth = dpr;
+              ctx.setLineDash([3 * dpr, 4 * dpr]);
               ctx.beginPath();
               ctx.moveTo(x, top);
               ctx.lineTo(x, top + height);
               ctx.stroke();
-              ctx.fillText(MARKER_LABEL[name as MilestoneEvent], x + 4 * devicePixelRatio, top + (14 + 14 * (row++ % 3)) * devicePixelRatio);
+              // 標籤：膠囊底色；與前一個重疊時往下一列
+              const label = MARKER_LABEL[name as MilestoneEvent];
+              const w = ctx.measureText(label).width + 10 * dpr;
+              const h = 18 * dpr;
+              row = x - w / 2 < lastRight + 4 * dpr ? (row + 1) % 3 : 0;
+              const lx = Math.min(Math.max(x - w / 2, left), left + width - w);
+              const ly = top + 4 * dpr + row * (h + 3 * dpr);
+              ctx.setLineDash([]);
+              ctx.fillStyle = css('--marker-bg');
+              ctx.beginPath();
+              ctx.roundRect(lx, ly, w, h, 9 * dpr);
+              ctx.fill();
+              ctx.fillStyle = css('--marker-text');
+              ctx.fillText(label, lx + 5 * dpr, ly + h / 2);
+              lastRight = lx + w;
             }
             ctx.restore();
           },
@@ -96,11 +136,18 @@ export function Chart({ data, markers, theme }: Props) {
     };
     const u = new uPlot(opts, toAligned(data), el);
     plot.current = u;
+    for (const [k, i] of Object.entries(SERIES_INDEX)) u.setSeries(i, { show: visibleRef.current[k as keyof SeriesVisibility] });
     const resetZoom = () => {
       userZoomed.current = false;
     };
     el.addEventListener('dblclick', resetZoom);
-    const ro = new ResizeObserver(() => u.setSize({ width: el.clientWidth, height: el.clientHeight }));
+    // 圖例在畫布下方，需從容器高度扣除，避免溢出蓋到其他元素
+    const fit = () => {
+      const legend = u.root.querySelector<HTMLElement>('.u-legend')?.offsetHeight ?? 0;
+      u.setSize({ width: el.clientWidth, height: Math.max(160, el.clientHeight - legend) });
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => {
       ro.disconnect();
@@ -115,6 +162,15 @@ export function Chart({ data, markers, theme }: Props) {
   useEffect(() => {
     plot.current?.setData(toAligned(data), !userZoomed.current);
   }, [data, markers]);
+
+  useEffect(() => {
+    const u = plot.current;
+    if (!u) return;
+    for (const [k, i] of Object.entries(SERIES_INDEX)) {
+      const show = visible[k as keyof SeriesVisibility];
+      if (u.series[i]!.show !== show) u.setSeries(i, { show });
+    }
+  }, [visible]);
 
   return <div className="chart" ref={host} title="拖曳可放大時間範圍，雙擊恢復跟隨最新資料" />;
 }
