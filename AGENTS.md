@@ -1,7 +1,8 @@
 # AI Agent 開發規範
-先閱讀 SPEC、HARDWARE、ARCHITECTURE、PROTOCOL、ROADMAP、TEST_PLAN。以繁體中文維護文件。未確認硬體不可虛構腳位或實測結果。
+先閱讀 SPEC、HARDWARE、ARCHITECTURE、PROTOCOL、ROADMAP、TEST_PLAN、TECH_REVIEW。以繁體中文維護文件。未確認硬體不可虛構腳位或實測結果。
 - 優先離線、資料完整性、模組化、可測試；不得自行加入加熱自動控制。
 - 先實作模擬器與協定測試，再逐步接硬體；每次變更附測試與限制。
+- 協定與演算法變更須同步更新黃金測試向量，C++ 與 TS 兩端皆需通過。
 - 原始感測資料唯讀；衍生版本可編輯。缺值與錯誤不得轉為零。
 - 依序號、session/boot ID、request ID 處理重連與冪等。
 - 不提交金鑰、Wi-Fi 密碼、私人紀錄或學習歷程；公開儲存庫尤須注意。

@@ -11,6 +11,7 @@
 - [通訊協定](PROTOCOL.md)
 - [開發路線](ROADMAP.md)
 - [測試計畫](TEST_PLAN.md)
+- [技術評估與加速方案](TECH_REVIEW.md)
 - [Agent 規範](AGENTS.md)
 
 參考：[Artisan](https://github.com/artisan-roaster-scope/artisan)。初期僅監控與紀錄，不控制加熱器。
