@@ -13,6 +13,10 @@ pnpm sim -- --ws 8765              # 模擬器 WebSocket（模擬資料，非實
 pnpm sim -- --stdout --fast        # 直接輸出一整批模擬烘焙 NDJSON
 pnpm sim -- --ws 8765 --fault xt-open --fault drop   # 故障注入
 pnpm gen:schema                    # 由 Zod 產生 JSON Schema
+pnpm sim -- --stdout --fast > sim.ndjson
+pnpm roastlab -- validate sim.ndjson         # 驗證：無效行、重複、衝突、缺口
+pnpm roastlab -- analyze sim.ndjson          # 事件、階段、DTR、RoR 摘要
+pnpm roastlab -- export csv sim.ndjson       # CSV（無效值為空白）
 ```
 ### 用模擬器測試 Web 介面
 開兩個終端機：
@@ -27,6 +31,7 @@ pnpm web                           # 開啟 http://localhost:5173
 |packages/roast-engine|RoR 線性迴歸、烘焙狀態機、階段指標與 DTR、TP 建議；`fixtures/` 黃金向量（解析解產生）|
 |simulator|虛擬裝置（熱力模型、命令冪等、補傳、故障注入）與 CLI|
 |packages/lcd|LCD 1602 版面參考實作與黃金向量|
+|apps/cli|`roastlab` 命令列：validate／analyze／export csv，檢查與分析 NDJSON 紀錄|
 |apps/web|Web 監控介面（React + uPlot）：即時曲線、RoR、事件、LCD 預覽、階段分析、斷線補傳|
 
 ## 文件
@@ -37,6 +42,7 @@ pnpm web                           # 開啟 http://localhost:5173
 - [開發路線](ROADMAP.md)
 - [測試計畫](TEST_PLAN.md)
 - [技術評估與加速方案](TECH_REVIEW.md)
+- [接線草案（未實測）](docs/WIRING.md)
 - [Agent 規範](AGENTS.md)
 
 參考：[Artisan](https://github.com/artisan-roaster-scope/artisan)（GPL-3.0，僅作功能參考，不複製程式碼）。初期僅監控與紀錄，不控制加熱器。

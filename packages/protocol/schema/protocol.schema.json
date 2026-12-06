@@ -227,7 +227,9 @@
         "bt": {
           "anyOf": [
             {
-              "type": "number"
+              "type": "number",
+              "minimum": -200,
+              "maximum": 1350
             },
             {
               "type": "null"
@@ -237,7 +239,9 @@
         "et": {
           "anyOf": [
             {
-              "type": "number"
+              "type": "number",
+              "minimum": -200,
+              "maximum": 1350
             },
             {
               "type": "null"
@@ -247,7 +251,9 @@
         "xt": {
           "anyOf": [
             {
-              "type": "number"
+              "type": "number",
+              "minimum": -200,
+              "maximum": 1350
             },
             {
               "type": "null"
@@ -641,7 +647,9 @@
                   "bt": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "type": "number",
+                        "minimum": -200,
+                        "maximum": 1350
                       },
                       {
                         "type": "null"
@@ -651,7 +659,9 @@
                   "et": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "type": "number",
+                        "minimum": -200,
+                        "maximum": 1350
                       },
                       {
                         "type": "null"
@@ -661,7 +671,9 @@
                   "xt": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "type": "number",
+                        "minimum": -200,
+                        "maximum": 1350
                       },
                       {
                         "type": "null"

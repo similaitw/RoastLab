@@ -69,12 +69,51 @@ export function streamKey(m: Pick<RecordMessage, 'boot_id' | 'session_id'>): str
   return `${m.boot_id}/${m.session_id}`;
 }
 
-/** 依 boot/session 分流的去重器；多通道（USB／Wi‑Fi／BLE）同時收到同一筆時只保留一次。 */
+/** 與鍵順序無關的 JSON 表示，用於比對兩筆紀錄內容是否相同。 */
+export function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, v]) => v !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+export type DedupeResult = 'new' | 'duplicate' | 'conflict';
+
+/**
+ * 依 boot/session 分流的去重器；多通道（USB／Wi‑Fi／BLE）同時收到同一筆時只保留一次。
+ * 同序號但內容不同為 conflict：保留先收到的原始資料，並回報給呼叫端（不可靜默吞掉）。
+ */
 export class RecordDeduper {
   private readonly streams = new Map<string, SequenceTracker>();
+  private readonly fingerprints = new Map<string, Map<number, string>>();
+  conflicts = 0;
 
   accept(record: RecordMessage): boolean {
-    return this.tracker(record).accept(record.seq) === 'new';
+    return this.check(record) === 'new';
+  }
+
+  check(record: RecordMessage): DedupeResult {
+    const key = streamKey(record);
+    let prints = this.fingerprints.get(key);
+    if (!prints) {
+      prints = new Map();
+      this.fingerprints.set(key, prints);
+    }
+    const fp = canonicalJson(record);
+    const prev = prints.get(record.seq);
+    if (prev !== undefined) {
+      if (prev === fp) return 'duplicate';
+      this.conflicts++;
+      return 'conflict';
+    }
+    const r = this.tracker(record).accept(record.seq);
+    // 已由 markLost 標記遺失的序號，tracker 會回報 duplicate；維持原行為不收錄
+    prints.set(record.seq, fp);
+    return r === 'new' ? 'new' : 'duplicate';
   }
 
   tracker(m: Pick<RecordMessage, 'boot_id' | 'session_id'>): SequenceTracker {

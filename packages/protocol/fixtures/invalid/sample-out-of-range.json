@@ -1,0 +1,1 @@
+{"description":"溫度超出 K 型熱電偶範圍","input":{"v":1,"type":"sample","boot_id":"b1","session_id":"s1","seq":4,"elapsed_ms":2000,"bt":2000,"et":200.5,"xt":null},"expect":"invalid_message"}

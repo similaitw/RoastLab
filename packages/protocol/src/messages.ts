@@ -7,8 +7,12 @@ export const CHANNELS = ['bt', 'et', 'xt'] as const;
 export const Channel = z.enum(CHANNELS);
 export type Channel = z.infer<typeof Channel>;
 
+/** K 型熱電偶可量測範圍（MAX31855 約 -200～1350 °C）；超出視為資料錯誤，裝置應改送 null + out_of_range。 */
+export const TEMP_MIN_C = -200;
+export const TEMP_MAX_C = 1350;
+
 /** 溫度 °C；null 表示無效，不得以 0 取代。 */
-export const Temperature = z.number().nullable();
+export const Temperature = z.number().min(TEMP_MIN_C).max(TEMP_MAX_C).nullable();
 
 /** 感測器故障碼。open＝斷偶；short_gnd／short_vcc＝短路（MAX31855）；no_response＝模組無回應。 */
 export const SensorFault = z.enum(['open', 'short_gnd', 'short_vcc', 'no_response', 'out_of_range']);
@@ -91,14 +95,23 @@ export const Status = z.object({
   interrupted: z.boolean().optional(),
 });
 
-export const Sample = z.object({
-  ...sequenced,
-  type: z.literal('sample'),
-  bt: Temperature,
-  et: Temperature,
-  xt: Temperature,
-  faults: z.partialRecord(Channel, SensorFault).optional(),
-});
+export const Sample = z
+  .object({
+    ...sequenced,
+    type: z.literal('sample'),
+    bt: Temperature,
+    et: Temperature,
+    xt: Temperature,
+    faults: z.partialRecord(Channel, SensorFault).optional(),
+  })
+  .superRefine((s, ctx) => {
+    // 有故障碼的通道不可同時帶溫度值，避免故障期間的錯誤讀值被當成有效資料
+    for (const ch of CHANNELS) {
+      if (s.faults?.[ch] !== undefined && s[ch] !== null) {
+        ctx.addIssue({ code: 'custom', path: [ch], message: `${ch} 有故障 ${s.faults[ch]} 時溫度必須為 null` });
+      }
+    }
+  });
 
 export const Event = z.object({
   ...sequenced,

@@ -1,0 +1,20 @@
+{
+  "name": "@roastlab/cli",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "roastlab": "./src/bin.ts"
+  },
+  "scripts": {
+    "start": "tsx src/bin.ts"
+  },
+  "dependencies": {
+    "@roastlab/protocol": "workspace:*",
+    "@roastlab/roast-engine": "workspace:*"
+  },
+  "devDependencies": {
+    "@roastlab/simulator": "workspace:*"
+  }
+}

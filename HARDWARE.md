@@ -31,3 +31,6 @@ LCD 獨立顯示 BT/ET/XT、RoR、時間、連線、故障、SD 狀態。初版�
 - 階段：`IDL` 待機、`PRE` 預熱、`DRY` 乾燥、`MAI` 梅納、`DEV` 發展、`COL` 冷卻、`END` 完成。
 - 第 2 行每 3 秒切換主／副頁；有感測器故障或 SD 異常時改為警示頁（如 `!XT OPEN SD ERR`）並與主頁交替。
 - 參考實作與黃金向量：`packages/lcd`（Web 介面預覽即用此實作）；韌體實作須通過同一批向量。
+
+## 接線草案
+以 ESP32-WROOM-32 DevKitC 為假設的腳位、電源、LCD 1602 I2C 電位處理與逐步上電驗證見 [docs/WIRING.md](docs/WIRING.md)。**未實測**，板型確認後需重新核對並將結論寫回本文件。
