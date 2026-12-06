@@ -3,24 +3,16 @@ import type { Channel, EventName, MilestoneEvent, SensorFault } from '@roastlab/
 import { applyEvent } from '@roastlab/roast-engine';
 import { formatLcd } from '@roastlab/lcd';
 import { Chart } from './Chart';
-import { DeviceClient, type SocketLike } from './client';
 import { deriveView, formatClock, lastSettings, lcdInput, nextSuggested, phaseProgress } from './derive';
 import { EVENT_KEYS, EVENT_LABEL, FAULT_LABEL, STATE_LABEL } from './labels';
 import { loadPrefs, savePrefs, seriesVisibility, type Prefs } from './prefs';
 import { ActionPanel } from './components/ActionPanel';
 import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
+import { DemoBar } from './components/DemoBar';
+import type { Connection } from './connection';
 
-function wsUrl(): string {
-  const param = new URLSearchParams(location.search).get('ws');
-  if (param) return param;
-  // 開發時連本機模擬器；部署到 ESP32 時由同一主機提供 /ws
-  return import.meta.env.DEV ? `ws://${location.hostname}:8765` : `ws://${location.host}/ws`;
-}
 
-const client = new DeviceClient(wsUrl(), (url) => new WebSocket(url) as unknown as SocketLike);
-const subscribe = (cb: () => void) => client.subscribe(cb);
-const getVersion = () => client.version;
 const storage = (() => {
   try {
     return window.localStorage;
@@ -87,8 +79,10 @@ interface Toast {
   kind: 'ok' | 'error';
 }
 
-export function App() {
-  const version = useSyncExternalStore(subscribe, getVersion);
+export function App({ conn }: { conn: Connection }) {
+  const { client, demo } = conn;
+  const subscribe = useCallback((cb: () => void) => client.subscribe(cb), [client]);
+  const version = useSyncExternalStore(subscribe, () => client.version);
   const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(storage));
   const setPrefs = useCallback((p: Prefs) => {
     setPrefsState(p);
@@ -106,7 +100,7 @@ export function App() {
       clearInterval(id);
       client.disconnect();
     };
-  }, []);
+  }, [client]);
 
   useEffect(() => {
     if (!toast) return;
@@ -240,6 +234,16 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {demo && <DemoBar demo={demo} />}
+
+      {client.linkError && !demo && (
+        <div className="banner danger">
+          無法連線到裝置：{client.linkError}
+          <br />
+          HTTPS 網頁不能連不加密的 ws:// 位址。請直接開啟裝置提供的網頁、改用 wss://，或加上 <a href="?demo">?demo</a> 使用展示模式。
+        </div>
+      )}
 
       {monitoring && !wakeLockOk && (
         <p className="banner">此連線無法讓螢幕保持常亮，烘焙時請把手機的自動鎖定調長，或保持觸碰螢幕。</p>

@@ -48,6 +48,9 @@ importers:
       '@roastlab/roast-engine':
         specifier: workspace:*
         version: link:../../packages/roast-engine
+      '@roastlab/simulator':
+        specifier: workspace:*
+        version: link:../../simulator
       react:
         specifier: 19.1.0
         version: 19.1.0
@@ -58,9 +61,6 @@ importers:
         specifier: 1.6.32
         version: 1.6.32
     devDependencies:
-      '@roastlab/simulator':
-        specifier: workspace:*
-        version: link:../../simulator
       '@types/react':
         specifier: 19.1.2
         version: 19.1.2
