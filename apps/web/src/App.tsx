@@ -177,7 +177,7 @@ export function App({ conn }: { conn: Connection }) {
   const readout = (ch: Channel, label: string, value: number | null) => {
     const fault = faults[ch];
     return (
-      <div className={`readout ${ch}`} key={ch}>
+      <div className={`readout ${ch}`} data-testid={`readout-${ch}`} key={ch}>
         <span className="readout-label">{label}</span>
         {fault ? (
           <span className="readout-value fault">{FAULT_LABEL[fault]}</span>
@@ -214,7 +214,7 @@ export function App({ conn }: { conn: Connection }) {
       <header className="topbar">
         <div className="brand">
           <strong>RoastLab</strong>
-          <span className={`state-chip s-${state.toLowerCase()}`}>{STATE_LABEL[state]}</span>
+          <span className={`state-chip s-${state.toLowerCase()}`} data-testid="roast-state">{STATE_LABEL[state]}</span>
         </div>
         <div className="top-status">
           {simulated && <span className="badge sim">模擬資料・非實測</span>}
@@ -225,7 +225,7 @@ export function App({ conn }: { conn: Connection }) {
           ))}
           {status && !status.storage.ok && <span className="badge danger">SD 異常</span>}
           {client.pendingCommands > 0 && <span className="badge warn">待確認 {client.pendingCommands}</span>}
-          <span className={`badge link link-${client.link}`}>
+          <span className={`badge link link-${client.link}`} data-testid="link-state">
             <i />
             {client.link === 'open' ? '已連線' : client.link === 'connecting' ? '連線中' : '重連中'}
           </span>

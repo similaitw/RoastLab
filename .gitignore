@@ -6,3 +6,6 @@ coverage/
 *.log
 # 私人烘焙紀錄不入庫
 records/
+# Playwright 產物
+test-results/
+playwright-report/

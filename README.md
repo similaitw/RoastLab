@@ -11,7 +11,8 @@ pnpm install
 pnpm check                         # typecheck + 全部測試
 pnpm sim -- --ws 8765              # 模擬器 WebSocket（模擬資料，非實測）
 pnpm sim -- --stdout --fast        # 直接輸出一整批模擬烘焙 NDJSON
-pnpm sim -- --ws 8765 --fault xt-open --fault drop   # 故障注入
+pnpm sim -- --ws 8765 --fault xt-open --fault drop   # 故障注入；xt-open@10-30 可指定批次第 10–30 秒
+pnpm e2e                           # Playwright 端對端（Web + 模擬器；首次需 pnpm exec playwright install chromium）
 pnpm gen:schema                    # 由 Zod 產生 JSON Schema
 pnpm sim -- --stdout --fast > sim.ndjson
 pnpm roastlab -- validate sim.ndjson         # 驗證：無效行、重複、衝突、缺口

@@ -8,16 +8,18 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p apps/web/tsconfig.json && tsc -p apps/web/e2e/tsconfig.json",
     "check": "pnpm typecheck && pnpm test",
     "sim": "pnpm --filter @roastlab/simulator start",
     "gen:schema": "pnpm --filter @roastlab/protocol gen:schema",
     "web": "pnpm --filter @roastlab/web dev",
     "dev:sim": "pnpm sim -- --ws 8765 --manual",
     "roastlab": "pnpm --filter @roastlab/cli start",
-    "web:lan": "pnpm --filter @roastlab/web dev --host"
+    "web:lan": "pnpm --filter @roastlab/web dev --host",
+    "e2e": "playwright test -c apps/web/playwright.config.ts"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "24.9.1",
     "fast-check": "4.3.0",
     "tsx": "4.20.6",

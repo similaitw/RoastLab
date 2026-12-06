@@ -23,3 +23,28 @@ jobs:
       # 產生的 JSON Schema 與黃金向量必須與原始碼一致
       - run: pnpm gen:schema && pnpm --filter @roastlab/roast-engine gen:fixtures
       - run: git diff --exit-code -- packages/protocol/schema packages/roast-engine/fixtures
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Web 介面 + 模擬器端對端測試（模擬資料，非實測）
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report/
+            apps/web/test-results/
+          retention-days: 7

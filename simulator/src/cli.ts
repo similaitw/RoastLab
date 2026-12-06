@@ -6,22 +6,17 @@
  *   pnpm sim -- --stdout --fast      不等真實時間，直接跑完示範批次
  *
  * 其他選項：--seed <n>、--speed <倍率>、--manual（不跑示範操作員，由客戶端下命令）、
- *           --fault <名稱>（xt-open、drop、dup、reorder、sd-fail，可重複）
+ *           --fault <名稱>[@起秒-迄秒]（xt-open、drop、dup、reorder、sd-fail，可重複；
+ *           加 @10-30 可覆寫故障區間為批次第 10–30 秒）
+ *   --ws 0 由系統指派空閒埠，實際埠號印在 stderr（供 E2E 測試平行啟動）
  */
 import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { encodeLine, type Message } from '@roastlab/protocol';
-import { VirtualDevice, type Fault } from './device';
+import { VirtualDevice } from './device';
+import { parseFaultSpec } from './faults';
 import { DemoOperator, runDemo } from './scenario';
-
-const PRESET_FAULTS: Record<string, Fault> = {
-  'xt-open': { kind: 'sensor', channel: 'xt', fault: 'open', from_ms: 180_000, to_ms: 240_000 },
-  drop: { kind: 'transport_drop', from_ms: 120_000, to_ms: 150_000 },
-  dup: { kind: 'duplicate', from_ms: 90_000, to_ms: 100_000 },
-  reorder: { kind: 'reorder', from_ms: 100_000, to_ms: 110_000 },
-  'sd-fail': { kind: 'storage_failure', from_ms: 300_000, to_ms: 310_000 },
-};
 
 // pnpm 會把 `pnpm sim -- --ws 8765` 中的 `--` 原樣傳入，需略過
 const argv = process.argv.slice(2);
@@ -38,11 +33,7 @@ const { values } = parseArgs({
   },
 });
 
-const faults = values.fault.map((name) => {
-  const f = PRESET_FAULTS[name];
-  if (!f) throw new Error(`未知故障 ${name}，可用：${Object.keys(PRESET_FAULTS).join('、')}`);
-  return f;
-});
+const faults = values.fault.map(parseFaultSpec);
 const device = new VirtualDevice({ seed: Number(values.seed), faults });
 const speed = Number(values.speed);
 if (!(speed > 0)) throw new Error('--speed 需為正數');
@@ -98,7 +89,11 @@ if (values.ws) {
     });
     ws.on('close', () => clients.delete(ws));
   });
-  console.error(`[模擬器] WebSocket ws://localhost:${port}（模擬資料，非實測）`);
+  wss.on('listening', () => {
+    const addr = wss.address();
+    const actual = typeof addr === 'object' && addr !== null ? addr.port : port;
+    console.error(`[模擬器] WebSocket ws://localhost:${actual}（模擬資料，非實測）`);
+  });
 }
 
 if (sinks.length === 0) {
