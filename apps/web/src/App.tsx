@@ -10,7 +10,14 @@ import { ActionPanel } from './components/ActionPanel';
 import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
 import { DemoBar } from './components/DemoBar';
+import { HistoryPanel } from './components/HistoryPanel';
+import { RecorderControls } from './components/RecorderControls';
+import { useRecorder } from './history/useRecorder';
 import type { Connection } from './connection';
+import { createMemoryStore } from './history/types';
+import { useReference } from './reference/useReference';
+import { ReferencePicker } from './components/ReferencePicker';
+import { ReferenceReadout } from './components/ReferenceReadout';
 
 
 const storage = (() => {
@@ -92,6 +99,12 @@ export function App({ conn }: { conn: Connection }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [clockS, setClockS] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const recorder = useRecorder(client, version, (text, kind) => setToast({ id: Date.now(), text, kind }));
+  // IndexedDB 開啟前先用空的記憶體 store，開好後參考曲線改讀同一個紀錄儲存
+  const [pendingStore] = useState(createMemoryStore);
+  const store = recorder.store ?? pendingStore;
+  const reference = useReference(store, prefs, setPrefs);
 
   useEffect(() => {
     client.connect();
@@ -177,7 +190,7 @@ export function App({ conn }: { conn: Connection }) {
   const readout = (ch: Channel, label: string, value: number | null) => {
     const fault = faults[ch];
     return (
-      <div className={`readout ${ch}`} key={ch}>
+      <div className={`readout ${ch}`} data-testid={`readout-${ch}`} key={ch}>
         <span className="readout-label">{label}</span>
         {fault ? (
           <span className="readout-value fault">{FAULT_LABEL[fault]}</span>
@@ -214,7 +227,7 @@ export function App({ conn }: { conn: Connection }) {
       <header className="topbar">
         <div className="brand">
           <strong>RoastLab</strong>
-          <span className={`state-chip s-${state.toLowerCase()}`}>{STATE_LABEL[state]}</span>
+          <span className={`state-chip s-${state.toLowerCase()}`} data-testid="roast-state">{STATE_LABEL[state]}</span>
         </div>
         <div className="top-status">
           {simulated && <span className="badge sim">模擬資料・非實測</span>}
@@ -225,10 +238,11 @@ export function App({ conn }: { conn: Connection }) {
           ))}
           {status && !status.storage.ok && <span className="badge danger">SD 異常</span>}
           {client.pendingCommands > 0 && <span className="badge warn">待確認 {client.pendingCommands}</span>}
-          <span className={`badge link link-${client.link}`}>
+          <span className={`badge link link-${client.link}`} data-testid="link-state">
             <i />
             {client.link === 'open' ? '已連線' : client.link === 'connecting' ? '連線中' : '重連中'}
           </span>
+          <RecorderControls onOpen={() => setHistoryOpen(true)} recorder={recorder} />
           <button className="icon-btn" onClick={() => setSettingsOpen(true)} type="button" aria-label="顯示設定" title="顯示設定">
             ⚙
           </button>
@@ -258,6 +272,15 @@ export function App({ conn }: { conn: Connection }) {
             <small>°C/min</small>
           </span>
         </div>
+        {reference.curve && (
+          <ReferenceReadout
+            chargeMs={view.chargeMs}
+            curve={reference.curve}
+            currentBt={faults.bt ? null : (latest?.bt ?? null)}
+            dropMs={view.milestones.DROP ?? null}
+            nowMs={nowMs}
+          />
+        )}
         {prefs.channels.et && readout('et', 'ET 環境', latest?.et ?? null)}
         {prefs.channels.xt && readout('xt', 'XT 排氣', latest?.xt ?? null)}
         <div className="readout time">
@@ -279,6 +302,7 @@ export function App({ conn }: { conn: Connection }) {
               {chip('xt', 'XT')}
               {chip('btRor', 'BT RoR')}
               {chip('etRor', 'ET RoR')}
+              <ReferencePicker reference={reference} store={store} />
             </div>
             {canFullscreen && (
               <button
@@ -291,7 +315,7 @@ export function App({ conn }: { conn: Connection }) {
               </button>
             )}
           </div>
-          <Chart data={view.chart} markers={markers} theme={theme} visible={visible} />
+          <Chart data={view.chart} markers={markers} reference={reference.curve} theme={theme} visible={visible} />
           <p className="chart-hint">拖曳可放大時間範圍，雙擊恢復跟隨最新資料。RoR 視窗 {prefs.rorWindowS} 秒。</p>
         </section>
 
@@ -343,6 +367,14 @@ export function App({ conn }: { conn: Connection }) {
         </div>
       )}
 
+      <HistoryPanel
+        onClose={() => setHistoryOpen(false)}
+        open={historyOpen}
+        persistent={recorder.persistent}
+        revision={recorder.revision}
+        store={recorder.store}
+        theme={theme}
+      />
       <SettingsSheet onChange={setPrefs} onClose={() => setSettingsOpen(false)} open={settingsOpen} prefs={prefs} />
     </div>
   );

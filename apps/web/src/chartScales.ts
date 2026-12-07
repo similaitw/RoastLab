@@ -39,3 +39,17 @@ export function tempRange(min: number | null | undefined, max: number | null | u
 export function scaleUsable(min: number | null | undefined, max: number | null | undefined): boolean {
   return finite(min) && finite(max) && max > min;
 }
+
+/**
+ * 把額外範圍（例如參考曲線）併入資料的 min/max；兩者皆無時回傳 null，交給 xRange／tempRange 處理預設值。
+ */
+export function mergeExtent(
+  min: number | null | undefined,
+  max: number | null | undefined,
+  extra: readonly [number, number] | null | undefined,
+): [number | null, number | null] {
+  const has = finite(min) && finite(max);
+  if (!extra) return has ? [min, max] : [null, null];
+  if (!has) return [extra[0], extra[1]];
+  return [Math.min(min, extra[0]), Math.max(max, extra[1])];
+}

@@ -22,11 +22,17 @@
   --marker: #b3a594;
   --marker-bg: #efe6da;
   --marker-text: #5d4f43;
+  --ref-bt: rgba(128, 90, 170, 0.8);
+  --ref-ror: rgba(128, 90, 170, 0.55);
+  --ref-marker: rgba(128, 90, 170, 0.5);
   --ph-drying: #8fb569;
   --ph-maillard: #d9a441;
   --ph-development: #b5562b;
   --lcd-bg: #5f7f1f;
   --lcd-text: #10200a;
+  --cmp-1: #c8402a;
+  --cmp-2: #2f6fbf;
+  --cmp-3: #2f855a;
   --shadow: 0 1px 2px rgb(60 40 20 / 6%), 0 2px 8px rgb(60 40 20 / 5%);
   --radius: 14px;
   color-scheme: light;
@@ -55,11 +61,17 @@
   --marker: #6d6055;
   --marker-bg: #2e251f;
   --marker-text: #d8cbbd;
+  --ref-bt: rgba(196, 168, 236, 0.75);
+  --ref-ror: rgba(196, 168, 236, 0.7);
+  --ref-marker: rgba(196, 168, 236, 0.45);
   --ph-drying: #6f9a4a;
   --ph-maillard: #c08a2a;
   --ph-development: #e0703f;
   --lcd-bg: #22344d;
   --lcd-text: #cfe6ff;
+  --cmp-1: #ff6a50;
+  --cmp-2: #5f9dff;
+  --cmp-3: #5fbf8a;
   --shadow: none;
   color-scheme: dark;
 }
@@ -1180,4 +1192,298 @@ input[role='switch']:disabled {
   font-size: 0.85rem;
   pointer-events: none;
   white-space: nowrap;
+}
+
+/* ===== 烘焙紀錄（歷史、比較） ===== */
+.badge.saved {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.save-btn {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sheet.history-sheet {
+  width: min(980px, calc(100vw - 24px));
+}
+
+.history-sheet textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  resize: vertical;
+}
+
+.history-msg {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border: 1px solid var(--ok);
+  color: var(--ok);
+}
+
+.history-msg.error {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.warn-text {
+  color: var(--warn);
+}
+
+.history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 12px 0 8px;
+}
+
+.history-toolbar .hint {
+  margin: 0;
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.history-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.history-item.selected {
+  background: var(--accent-soft);
+}
+
+.history-check input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+}
+
+.history-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.history-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.history-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.confirm-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 600;
+}
+
+button.danger-text {
+  color: var(--danger);
+}
+
+.compare-legend {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0;
+  padding: 0;
+  font-size: 0.88rem;
+}
+
+.compare-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compare-legend i {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c);
+}
+
+.compare-legend b {
+  color: var(--c);
+}
+
+.chart.compare-chart {
+  height: clamp(260px, 48vh, 460px);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-top: 10px;
+}
+
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.compare-table th,
+.compare-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.compare-table thead th {
+  font-weight: 600;
+  vertical-align: bottom;
+  border-bottom: 2px solid var(--c, var(--border));
+}
+
+.compare-table thead .badge {
+  margin-left: 6px;
+}
+
+.compare-table tbody th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.col-letter {
+  color: var(--c, var(--text-muted));
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  .history-item {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .history-item > .row-actions {
+    grid-column: 2;
+  }
+
+/* ===== 參考曲線 ===== */
+.readout.ref {
+  --c: var(--ref-bt);
+}
+.readout.ref .readout-value {
+  color: var(--text);
+}
+.readout-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip.ref {
+  --c: var(--ref-bt);
+  max-width: 280px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chip.ref i {
+  background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px);
+}
+.tag-sim {
+  margin-left: 6px;
+  padding: 0 6px;
+  border: 1px solid var(--warn);
+  border-radius: 999px;
+  color: var(--warn);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.ref-current {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+.ref-current small {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.ref-note {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.ref-error {
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+  color: var(--danger);
+}
+.ref-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 40vh;
+  overflow: auto;
+}
+.ref-list button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+.ref-list button.on {
+  border-color: var(--accent);
+}
+.ref-list small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
 }

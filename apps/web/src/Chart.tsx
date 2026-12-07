@@ -1,9 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import uPlot from 'uplot';
 import 'uplot/dist/uPlot.min.css';
 import type { MilestoneEvent } from '@roastlab/protocol';
 import type { ChartData } from './derive';
-import { scaleUsable, tempRange, xRange } from './chartScales';
+import { mergeExtent, scaleUsable, tempRange, xRange } from './chartScales';
 
 export interface SeriesVisibility {
   bt: boolean;
@@ -13,12 +13,23 @@ export interface SeriesVisibility {
   etRor: boolean;
 }
 
+/** 參考曲線疊圖資料；x 為距參考 CHARGE（或第一筆樣本）的秒數，與即時曲線 x 軸同一座標。 */
+export interface ChartReference {
+  t: number[];
+  bt: (number | null)[];
+  /** 參考 BT RoR；與即時 BT RoR 同一開關。 */
+  ror?: (number | null)[];
+  markers?: Partial<Record<MilestoneEvent, number>>;
+}
+
 interface Props {
   data: ChartData;
   /** 里程碑事件於 x 軸的秒數 */
   markers: Partial<Record<MilestoneEvent, number>>;
   theme: string;
   visible: SeriesVisibility;
+  /** 可選：參考曲線（虛線淡色疊在即時曲線下方）。未提供時行為與原本相同。 */
+  reference?: ChartReference | null;
 }
 
 /** uPlot 數列索引（0 為 x 軸）。 */
@@ -46,7 +57,101 @@ const mmss = (sec: number) => {
 
 const toAligned = (d: ChartData): uPlot.AlignedData => [d.x, d.bt, d.et, d.xt, d.btRor, d.etRor];
 
-export function Chart({ data, markers, theme, visible }: Props) {
+interface RefExtent {
+  t: [number, number] | null;
+  bt: [number, number] | null;
+}
+
+function refExtent(r: ChartReference | null | undefined): RefExtent {
+  if (!r || r.t.length === 0) return { t: null, bt: null };
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const v of r.bt) {
+    if (v === null || !Number.isFinite(v)) continue;
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
+  return { t: [r.t[0]!, r.t[r.t.length - 1]!], bt: lo <= hi ? [lo, hi] : null };
+}
+
+/** 依序畫折線；遇到 null 斷開，不跨越缺值。 */
+function strokePath(u: uPlot, xs: readonly number[], ys: readonly (number | null)[], scale: string) {
+  const ctx = u.ctx;
+  let open = false;
+  ctx.beginPath();
+  for (let i = 0; i < xs.length; i++) {
+    const y = ys[i];
+    if (y === null || y === undefined || !Number.isFinite(y)) {
+      open = false;
+      continue;
+    }
+    const px = u.valToPos(xs[i]!, 'x', true);
+    const py = u.valToPos(y, scale, true);
+    if (open) ctx.lineTo(px, py);
+    else ctx.moveTo(px, py);
+    open = true;
+  }
+  ctx.stroke();
+}
+
+/** 參考曲線與參考里程碑：畫在格線之上、即時數列之下。 */
+function drawReference(u: uPlot, r: ChartReference, showRor: boolean) {
+  const ctx = u.ctx;
+  const dpr = devicePixelRatio;
+  const { top, height, left, width } = u.bbox;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left, top, width, height);
+  ctx.clip();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = css('--ref-bt');
+  ctx.lineWidth = 2 * dpr;
+  ctx.setLineDash([7 * dpr, 5 * dpr]);
+  strokePath(u, r.t, r.bt, 'temp');
+  if (showRor && r.ror) {
+    ctx.strokeStyle = css('--ref-ror');
+    ctx.lineWidth = 1.25 * dpr;
+    ctx.setLineDash([2 * dpr, 4 * dpr]);
+    strokePath(u, r.t, r.ror, 'ror');
+  }
+  // 參考里程碑：淡色細線，標籤放在圖底部，與即時里程碑（頂部）區隔
+  const entries = Object.entries(r.markers ?? {}).sort((a, b) => a[1] - b[1]);
+  ctx.font = `${10 * dpr}px system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  let lastRight = -Infinity;
+  let row = 0;
+  for (const [name, sec] of entries) {
+    const x = u.valToPos(sec, 'x', true);
+    if (x < left || x > left + width) continue;
+    ctx.strokeStyle = css('--ref-marker');
+    ctx.lineWidth = dpr;
+    ctx.setLineDash([1 * dpr, 3 * dpr]);
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, top + height);
+    ctx.stroke();
+    const label = `參考 ${MARKER_LABEL[name as MilestoneEvent]}`;
+    const w = ctx.measureText(label).width + 8 * dpr;
+    const h = 15 * dpr;
+    row = x - w / 2 < lastRight + 4 * dpr ? (row + 1) % 2 : 0;
+    const lx = Math.min(Math.max(x - w / 2, left), left + width - w);
+    const ly = top + height - h - 4 * dpr - row * (h + 3 * dpr);
+    ctx.setLineDash([]);
+    ctx.fillStyle = css('--panel');
+    ctx.strokeStyle = css('--ref-marker');
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') ctx.roundRect(lx, ly, w, h, 7 * dpr);
+    else ctx.rect(lx, ly, w, h);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = css('--text-muted');
+    ctx.fillText(label, lx + 4 * dpr, ly + h / 2);
+    lastRight = lx + w;
+  }
+  ctx.restore();
+}
+
+export function Chart({ data, markers, theme, visible, reference = null }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const markersRef = useRef(markers);
@@ -54,6 +159,11 @@ export function Chart({ data, markers, theme, visible }: Props) {
   const visibleRef = useRef(visible);
   markersRef.current = markers;
   visibleRef.current = visible;
+  const referenceRef = useRef(reference);
+  referenceRef.current = reference;
+  const extent = useMemo(() => refExtent(reference), [reference]);
+  const extentRef = useRef(extent);
+  extentRef.current = extent;
 
   useEffect(() => {
     const el = host.current!;
@@ -72,8 +182,9 @@ export function Chart({ data, markers, theme, visible }: Props) {
       height: el.clientHeight,
       scales: {
         // 範圍函式保證沒有資料時仍有刻度（見 chartScales.ts）
-        x: { time: false, range: (_u, min, max) => xRange(min, max) },
-        temp: { auto: true, range: (_u, min, max) => tempRange(min, max) },
+        // 有參考曲線時，刻度範圍併入參考的時間與溫度範圍，可預先看到後段
+        x: { time: false, range: (_u, min, max) => xRange(...mergeExtent(min, max, extentRef.current.t)) },
+        temp: { auto: true, range: (_u, min, max) => tempRange(...mergeExtent(min, max, extentRef.current.bt)) },
         // RoR 固定合理範圍，避免入豆瞬間的大負值壓扁整條曲線
         ror: { range: [-10, 40] },
       },
@@ -95,6 +206,12 @@ export function Chart({ data, markers, theme, visible }: Props) {
       hooks: {
         // 只有真的拖曳出範圍才算放大；單純點一下不算
         setSelect: [(u) => (userZoomed.current = u.select.width > 0)],
+        drawAxes: [
+          (u) => {
+            const r = referenceRef.current;
+            if (r && r.t.length > 0) drawReference(u, r, visibleRef.current.btRor);
+          },
+        ],
         draw: [
           (u) => {
             const ctx = u.ctx;
@@ -173,6 +290,20 @@ export function Chart({ data, markers, theme, visible }: Props) {
     if (userZoomed.current && !scaleUsable(x?.min, x?.max)) userZoomed.current = false;
     u.setData(toAligned(data), !userZoomed.current);
   }, [data, markers]);
+
+  // 參考曲線變更：未放大時重算刻度，否則只重畫
+  const firstRef = useRef(true);
+  useEffect(() => {
+    if (firstRef.current) {
+      firstRef.current = false;
+      return;
+    }
+    const u = plot.current;
+    if (!u) return;
+    if (userZoomed.current) u.redraw(false);
+    else u.setData(toAligned(data), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reference]);
 
   useEffect(() => {
     const u = plot.current;
