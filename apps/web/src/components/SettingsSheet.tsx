@@ -10,18 +10,12 @@ interface Props {
 }
 
 const WINDOWS = [5, 10, 15, 20, 30, 45, 60].filter((s) => s * 1000 >= ROR_WINDOW_MIN_MS && s * 1000 <= ROR_WINDOW_MAX_MS);
-const EMA_ALPHAS: Array<[number, string]> = [
-  [0.15, '0.15（強平滑）'],
-  [0.25, '0.25（中強）'],
-  [0.35, '0.35（標準預設）'],
-  [0.5, '0.50（輕微）'],
-  [0.75, '0.75（極輕）'],
-];
-const SMA_POINTS: Array<[number, string]> = [
-  [3, '3 點（約 1.5 秒）'],
-  [5, '5 點（約 2.5 秒・預設）'],
-  [7, '7 點（約 3.5 秒）'],
-  [10, '10 點（約 5.0 秒）'],
+const SMOOTH_WINDOWS: Array<[number, string]> = [
+  [1, '1 秒（輕微）'],
+  [2, '2 秒'],
+  [3, '3 秒（預設）'],
+  [5, '5 秒'],
+  [8, '8 秒（強平滑）'],
 ];
 
 export function SettingsSheet({ open, prefs, onChange, onClose }: Props) {
@@ -53,6 +47,7 @@ export function SettingsSheet({ open, prefs, onChange, onClose }: Props) {
                 ['none', '原始值'],
                 ['ema', 'EMA 指數'],
                 ['sma', 'SMA 平均'],
+                ['median', '中位數'],
               ] as [SmoothingMethod, string][]
             ).map(([m, label]) => (
               <button
@@ -68,14 +63,18 @@ export function SettingsSheet({ open, prefs, onChange, onClose }: Props) {
             ))}
           </div>
 
-          {prefs.smoothingMethod === 'ema' && (
+          {prefs.smoothingMethod !== 'none' && (
             <label className="switch-row">
               <span>
-                EMA 係數 α
-                <small>數值越小曲線越平順</small>
+                平滑視窗
+                <small>依實際時間計算，不假定固定 500ms；視窗越長越平順、延遲越大（約視窗一半）</small>
               </span>
-              <select value={prefs.smoothingAlpha} onChange={(e) => set({ smoothingAlpha: Number(e.target.value) })}>
-                {EMA_ALPHAS.map(([val, text]) => (
+              <select
+                aria-label="平滑視窗"
+                value={prefs.smoothingWindowS}
+                onChange={(e) => set({ smoothingWindowS: Number(e.target.value) })}
+              >
+                {SMOOTH_WINDOWS.map(([val, text]) => (
                   <option key={val} value={val}>
                     {text}
                   </option>
@@ -84,21 +83,6 @@ export function SettingsSheet({ open, prefs, onChange, onClose }: Props) {
             </label>
           )}
 
-          {prefs.smoothingMethod === 'sma' && (
-            <label className="switch-row">
-              <span>
-                移動平均點數
-                <small>以每 500ms 一筆計算</small>
-              </span>
-              <select value={prefs.smoothingPoints} onChange={(e) => set({ smoothingPoints: Number(e.target.value) })}>
-                {SMA_POINTS.map(([val, text]) => (
-                  <option key={val} value={val}>
-                    {text}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <p className="hint">平滑僅作用於即時曲線與 RoR 斜率；IndexedDB 紀錄與匯出一律保留 MAX31855 原始溫度。</p>
         </section>
 

@@ -1,4 +1,10 @@
-import { ROR_WINDOW_MAX_MS, ROR_WINDOW_MIN_MS, type SmoothingMethod } from '@roastlab/roast-engine';
+import {
+  ROR_WINDOW_MAX_MS,
+  ROR_WINDOW_MIN_MS,
+  SMOOTHING_WINDOW_MAX_S,
+  SMOOTHING_WINDOW_MIN_S,
+  type SmoothingMethod,
+} from '@roastlab/roast-engine';
 
 /**
  * V0.6 單通道 BT 介面偏好設定，存在瀏覽器 localStorage。
@@ -10,10 +16,8 @@ export interface Prefs {
   showBtRor: boolean;
   rorWindowS: number;
   smoothingMethod: SmoothingMethod;
-  /** EMA 平滑係數 (0.1–1.0) */
-  smoothingAlpha: number;
-  /** SMA 視窗點數 (2–20) */
-  smoothingPoints: number;
+  /** 溫度平滑視窗（秒），預設 3 秒 */
+  smoothingWindowS: number;
   theme: ThemePref;
   /** 選定的參考曲線紀錄 id（RoastStore 內）；null＝未選。 */
   referenceId: string | null;
@@ -23,8 +27,7 @@ export const DEFAULT_PREFS: Prefs = {
   showBtRor: true,
   rorWindowS: 15,
   smoothingMethod: 'ema',
-  smoothingAlpha: 0.35,
-  smoothingPoints: 5,
+  smoothingWindowS: 3,
   theme: 'auto',
   referenceId: null,
 };
@@ -48,20 +51,16 @@ export function parsePrefs(raw: string | null): Prefs {
   const windowOk = Number.isFinite(w) && w * 1000 >= ROR_WINDOW_MIN_MS && w * 1000 <= ROR_WINDOW_MAX_MS;
 
   const sm = d.smoothingMethod;
-  const methodOk = sm === 'none' || sm === 'ema' || sm === 'sma';
+  const methodOk = sm === 'none' || sm === 'ema' || sm === 'sma' || sm === 'median';
 
-  const alpha = typeof d.smoothingAlpha === 'number' ? d.smoothingAlpha : NaN;
-  const alphaOk = Number.isFinite(alpha) && alpha > 0 && alpha <= 1;
-
-  const pts = typeof d.smoothingPoints === 'number' ? d.smoothingPoints : NaN;
-  const ptsOk = Number.isInteger(pts) && pts >= 1 && pts <= 60;
+  const sw = typeof d.smoothingWindowS === 'number' ? d.smoothingWindowS : NaN;
+  const swOk = Number.isFinite(sw) && sw >= SMOOTHING_WINDOW_MIN_S && sw <= SMOOTHING_WINDOW_MAX_S;
 
   return {
     showBtRor: bool(d.showBtRor, DEFAULT_PREFS.showBtRor),
     rorWindowS: windowOk ? w : DEFAULT_PREFS.rorWindowS,
     smoothingMethod: methodOk ? sm : DEFAULT_PREFS.smoothingMethod,
-    smoothingAlpha: alphaOk ? alpha : DEFAULT_PREFS.smoothingAlpha,
-    smoothingPoints: ptsOk ? pts : DEFAULT_PREFS.smoothingPoints,
+    smoothingWindowS: swOk ? sw : DEFAULT_PREFS.smoothingWindowS,
     theme: d.theme === 'light' || d.theme === 'dark' || d.theme === 'auto' ? d.theme : DEFAULT_PREFS.theme,
     referenceId: typeof d.referenceId === 'string' && d.referenceId.length > 0 ? d.referenceId : DEFAULT_PREFS.referenceId,
   };

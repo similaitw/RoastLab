@@ -10,6 +10,8 @@ import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
 import { DemoBar } from './components/DemoBar';
 import { SerialBar } from './components/SerialBar';
+
+const SMOOTHING_LABEL = { ema: 'EMA', sma: 'SMA', median: '中位數' } as const;
 import { HistoryPanel } from './components/HistoryPanel';
 import { RecorderControls } from './components/RecorderControls';
 import { useRecorder } from './history/useRecorder';
@@ -116,10 +118,9 @@ export function App({ conn }: { conn: Connection }) {
   const smoothingOpts = useMemo(
     () => ({
       method: prefs.smoothingMethod,
-      alpha: prefs.smoothingAlpha,
-      windowPoints: prefs.smoothingPoints,
+      windowS: prefs.smoothingWindowS,
     }),
-    [prefs.smoothingMethod, prefs.smoothingAlpha, prefs.smoothingPoints],
+    [prefs.smoothingMethod, prefs.smoothingWindowS],
   );
 
   const view = useMemo(
@@ -185,11 +186,9 @@ export function App({ conn }: { conn: Connection }) {
   });
 
   const smoothingLabel =
-    prefs.smoothingMethod === 'ema'
-      ? `EMA α=${prefs.smoothingAlpha}`
-      : prefs.smoothingMethod === 'sma'
-        ? `SMA ${prefs.smoothingPoints}點`
-        : '原始值';
+    prefs.smoothingMethod === 'none'
+      ? '原始值'
+      : `${SMOOTHING_LABEL[prefs.smoothingMethod]} ${prefs.smoothingWindowS} 秒`;
 
   const linkText =
     client.link === 'open'
