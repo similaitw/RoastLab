@@ -30,10 +30,8 @@ test('開始監測 → 依序標記里程碑 → 完成並重設（真實 WebSoc
   await expect(u.startButton).toBeEnabled();
   await u.startButton.click();
   await expect(u.state).toHaveText('預熱監測');
-  // 三通道讀值皆為有效溫度（模擬資料）
+  // 單通道 BT 讀值為有效溫度
   await expect(u.readout('bt')).toHaveText(TEMP);
-  await expect(u.readout('et')).toHaveText(TEMP);
-  await expect(u.readout('xt')).toHaveText(TEMP);
 
   await u.eventButton('入豆').click();
   await expect(u.state).toHaveText('烘焙中');

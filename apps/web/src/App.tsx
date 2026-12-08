@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import type { Channel, EventName, MilestoneEvent, SensorFault } from '@roastlab/protocol';
+import type { EventName, MilestoneEvent } from '@roastlab/protocol';
 import { applyEvent } from '@roastlab/roast-engine';
-import { formatLcd } from '@roastlab/lcd';
 import { Chart } from './Chart';
-import { deriveView, formatClock, lastSettings, lcdInput, nextSuggested, phaseProgress } from './derive';
+import { deriveView, formatClock, lastSettings, nextSuggested, phaseProgress } from './derive';
 import { EVENT_KEYS, EVENT_LABEL, FAULT_LABEL, STATE_LABEL } from './labels';
 import { loadPrefs, savePrefs, seriesVisibility, type Prefs } from './prefs';
 import { ActionPanel } from './components/ActionPanel';
 import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
 import { DemoBar } from './components/DemoBar';
+import { SerialBar } from './components/SerialBar';
 import { HistoryPanel } from './components/HistoryPanel';
 import { RecorderControls } from './components/RecorderControls';
 import { useRecorder } from './history/useRecorder';
@@ -19,7 +19,6 @@ import { useReference } from './reference/useReference';
 import { ReferencePicker } from './components/ReferencePicker';
 import { ReferenceReadout } from './components/ReferenceReadout';
 
-
 const storage = (() => {
   try {
     return window.localStorage;
@@ -28,7 +27,6 @@ const storage = (() => {
   }
 })();
 
-/** 依偏好與系統設定決定實際主題，寫到 <html data-theme>。 */
 function useResolvedTheme(pref: Prefs['theme']): 'light' | 'dark' {
   const query = '(prefers-color-scheme: dark)';
   const [systemDark, setSystemDark] = useState(() => matchMedia(query).matches);
@@ -39,15 +37,10 @@ function useResolvedTheme(pref: Prefs['theme']): 'light' | 'dark' {
     return () => mq.removeEventListener('change', on);
   }, []);
   const theme = pref === 'auto' ? (systemDark ? 'dark' : 'light') : pref;
-  // 在 render 時就寫入（冪等），讓子元件 Chart 建立時讀到正確的 CSS 色彩變數
   document.documentElement.dataset.theme = theme;
   return theme;
 }
 
-/**
- * 烘焙中讓螢幕保持常亮（Screen Wake Lock）。只在 HTTPS 或 localhost 可用；
- * 以 http://IP 連線時瀏覽器不提供，回傳 false 讓介面提示使用者自行調整螢幕逾時。
- */
 function useWakeLock(active: boolean): boolean {
   const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator && window.isSecureContext;
   useEffect(() => {
@@ -64,7 +57,6 @@ function useWakeLock(active: boolean): boolean {
         .catch(() => undefined);
     };
     request();
-    // 切到背景會自動釋放，回到前景時重新取得
     const onVisible = () => document.visibilityState === 'visible' && request();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -87,9 +79,13 @@ interface Toast {
 }
 
 export function App({ conn }: { conn: Connection }) {
-  const { client, demo } = conn;
+  const { client, demo, serial } = conn;
   const subscribe = useCallback((cb: () => void) => client.subscribe(cb), [client]);
   const version = useSyncExternalStore(subscribe, () => client.version);
+
+  const serialSubscribe = useCallback((cb: () => void) => (serial ? serial.subscribe(cb) : () => undefined), [serial]);
+  const serialSnap = useSyncExternalStore(serialSubscribe, () => serial?.snapshot ?? null);
+
   const [prefs, setPrefsState] = useState<Prefs>(() => loadPrefs(storage));
   const setPrefs = useCallback((p: Prefs) => {
     setPrefsState(p);
@@ -97,20 +93,16 @@ export function App({ conn }: { conn: Connection }) {
   }, []);
   const theme = useResolvedTheme(prefs.theme);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [clockS, setClockS] = useState(0);
   const [toast, setToast] = useState<Toast | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const recorder = useRecorder(client, version, (text, kind) => setToast({ id: Date.now(), text, kind }));
-  // IndexedDB 開啟前先用空的記憶體 store，開好後參考曲線改讀同一個紀錄儲存
   const [pendingStore] = useState(createMemoryStore);
   const store = recorder.store ?? pendingStore;
   const reference = useReference(store, prefs, setPrefs);
 
   useEffect(() => {
     client.connect();
-    const id = setInterval(() => setClockS((s) => s + 1), 1000);
     return () => {
-      clearInterval(id);
       client.disconnect();
     };
   }, [client]);
@@ -121,11 +113,19 @@ export function App({ conn }: { conn: Connection }) {
     return () => clearTimeout(id);
   }, [toast]);
 
+  const smoothingOpts = useMemo(
+    () => ({
+      method: prefs.smoothingMethod,
+      alpha: prefs.smoothingAlpha,
+      windowPoints: prefs.smoothingPoints,
+    }),
+    [prefs.smoothingMethod, prefs.smoothingAlpha, prefs.smoothingPoints],
+  );
+
   const view = useMemo(
-    () => deriveView(client.samples, client.events, prefs.rorWindowS * 1000),
-    // version 代表 client 內容變動
+    () => deriveView(client.samples, client.events, prefs.rorWindowS * 1000, smoothingOpts),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [version, prefs.rorWindowS],
+    [version, prefs.rorWindowS, smoothingOpts],
   );
 
   const status = client.status;
@@ -133,20 +133,19 @@ export function App({ conn }: { conn: Connection }) {
   const simulated = client.hello?.device.simulated ?? false;
   const connected = client.link === 'open';
   const latest = view.latest;
-  const enabled: Record<Channel, boolean> = { bt: true, et: prefs.channels.et, xt: prefs.channels.xt };
-  // 關閉的通道不顯示故障警示
-  const faults: Partial<Record<Channel, SensorFault>> = {};
-  for (const [ch, f] of Object.entries(latest?.faults ?? {})) if (enabled[ch as Channel]) faults[ch as Channel] = f;
+  const btFault = latest?.faults?.bt ?? (state === 'IDLE' ? serialSnap?.liveFault : undefined);
   const tracker = client.tracker;
   const nowMs = latest?.elapsed_ms ?? 0;
   const roastMs = view.chargeMs === null ? null : (view.milestones.DROP ?? nowMs) - view.chargeMs;
-  const lcd = formatLcd(lcdInput(view, status, clockS, connected, prefs.channels));
   const progress = phaseProgress(view.milestones, nowMs);
   const suggested = nextSuggested(state, view.milestones);
   const settings = useMemo(() => lastSettings(client.events), [version]); // eslint-disable-line react-hooks/exhaustive-deps
   const visible = useMemo(() => seriesVisibility(prefs), [prefs]);
   const monitoring = state === 'PREHEAT' || state === 'ROASTING' || state === 'COOLING';
   const wakeLockOk = useWakeLock(monitoring);
+
+  // 待機且已接上 USB 時，直接於主讀數卡預覽目前即時豆溫
+  const displayedBt = state === 'IDLE' && serialSnap?.portState === 'connected' ? serialSnap.liveBt : view.latestBt;
 
   const markers = useMemo(() => {
     const out: Partial<Record<MilestoneEvent, number>> = {};
@@ -155,7 +154,6 @@ export function App({ conn }: { conn: Connection }) {
     return out;
   }, [view]);
 
-  /** 以引擎預先判斷按鈕是否可用；最終仍由裝置確認。 */
   const canMark = (event: EventName, value: number | null = null) =>
     connected && applyEvent({ state, events: view.timeline }, { event, elapsed_ms: nowMs, value }).ok;
 
@@ -170,7 +168,6 @@ export function App({ conn }: { conn: Connection }) {
     });
   };
 
-  // 筆電鍵盤快捷鍵
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -187,121 +184,137 @@ export function App({ conn }: { conn: Connection }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const readout = (ch: Channel, label: string, value: number | null) => {
-    const fault = faults[ch];
-    return (
-      <div className={`readout ${ch}`} data-testid={`readout-${ch}`} key={ch}>
-        <span className="readout-label">{label}</span>
-        {fault ? (
-          <span className="readout-value fault">{FAULT_LABEL[fault]}</span>
-        ) : (
-          <span className="readout-value">
-            {fmt(value)}
-            <small>°C</small>
-          </span>
-        )}
-      </div>
-    );
-  };
+  const smoothingLabel =
+    prefs.smoothingMethod === 'ema'
+      ? `EMA α=${prefs.smoothingAlpha}`
+      : prefs.smoothingMethod === 'sma'
+        ? `SMA ${prefs.smoothingPoints}點`
+        : '原始值';
 
-  const chip = (key: 'et' | 'xt' | 'btRor' | 'etRor', label: string) => {
-    const on = visible[key];
-    const disabled = key === 'etRor' && !prefs.channels.et;
-    const toggle = () => {
-      if (key === 'et' || key === 'xt') setPrefs({ ...prefs, channels: { ...prefs.channels, [key]: !prefs.channels[key] } });
-      else if (key === 'btRor') setPrefs({ ...prefs, ror: { ...prefs.ror, bt: !prefs.ror.bt } });
-      else setPrefs({ ...prefs, ror: { ...prefs.ror, et: !prefs.ror.et } });
-    };
-    return (
-      <button aria-pressed={on} className={`chip ${key}${on ? ' on' : ''}`} disabled={disabled} key={key} onClick={toggle} type="button">
-        <i />
-        {label}
-      </button>
-    );
-  };
+  const linkText =
+    client.link === 'open'
+      ? '已連線'
+      : serial && serialSnap?.portState === 'disconnected'
+        ? '待連接 USB'
+        : client.link === 'connecting'
+          ? '連線中'
+          : '重連中';
 
-  const faultEntries = Object.entries(faults) as [Channel, SensorFault][];
+  const dtrText =
+    view.metrics.dtrPct !== null
+      ? view.metrics.dtrPct.toFixed(1)
+      : progress.liveDtrPct !== null
+        ? progress.liveDtrPct.toFixed(1)
+        : null;
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
           <strong>RoastLab</strong>
-          <span className={`state-chip s-${state.toLowerCase()}`} data-testid="roast-state">{STATE_LABEL[state]}</span>
+          <span className="version-tag">V0.6 BT</span>
+          <span className={`state-chip s-${state.toLowerCase()}`} data-testid="roast-state">
+            {STATE_LABEL[state]}
+          </span>
         </div>
         <div className="top-status">
           {simulated && <span className="badge sim">模擬資料・非實測</span>}
-          {faultEntries.map(([ch, f]) => (
-            <span className="badge danger" key={ch}>
-              {ch.toUpperCase()} {FAULT_LABEL[f]}
-            </span>
-          ))}
+          {btFault && <span className="badge danger">BT {FAULT_LABEL[btFault]}</span>}
           {status && !status.storage.ok && <span className="badge danger">SD 異常</span>}
           {client.pendingCommands > 0 && <span className="badge warn">待確認 {client.pendingCommands}</span>}
           <span className={`badge link link-${client.link}`} data-testid="link-state">
             <i />
-            {client.link === 'open' ? '已連線' : client.link === 'connecting' ? '連線中' : '重連中'}
+            {linkText}
           </span>
           <RecorderControls onOpen={() => setHistoryOpen(true)} recorder={recorder} />
-          <button className="icon-btn" onClick={() => setSettingsOpen(true)} type="button" aria-label="顯示設定" title="顯示設定">
+          <button className="icon-btn" onClick={() => setSettingsOpen(true)} type="button" aria-label="顯示設定" title="顯示與運算設定">
             ⚙
           </button>
         </div>
       </header>
 
+      {serial && <SerialBar serial={serial} />}
       {demo && <DemoBar demo={demo} />}
 
-      {client.linkError && !demo && (
+      {client.linkError && !demo && !serial && (
         <div className="banner danger">
           無法連線到裝置：{client.linkError}
           <br />
-          HTTPS 網頁不能連不加密的 ws:// 位址。請直接開啟裝置提供的網頁、改用 wss://，或加上 <a href="?demo">?demo</a> 使用展示模式。
+          請改用 <a href="?serial">Web Serial USB 直連</a>，或加上 <a href="?demo">?demo</a> 使用展示模式。
         </div>
       )}
 
       {monitoring && !wakeLockOk && (
-        <p className="banner">此連線無法讓螢幕保持常亮，烘焙時請把手機的自動鎖定調長，或保持觸碰螢幕。</p>
+        <p className="banner">此連線無法讓螢幕保持常亮，烘焙時請把裝置的自動鎖定調長。</p>
       )}
 
       <section className="readouts">
-        {readout('bt', 'BT 豆溫', latest?.bt ?? null)}
+        <div className="readout bt" data-testid="readout-bt">
+          <span className="readout-label">BT 豆溫</span>
+          {btFault ? (
+            <span className="readout-value fault">{FAULT_LABEL[btFault]}</span>
+          ) : (
+            <span className="readout-value">
+              {fmt(displayedBt)}
+              <small>°C</small>
+            </span>
+          )}
+          <span className="readout-sub">
+            {prefs.smoothingMethod !== 'none' && view.latestRawBt !== null
+              ? `原始 ${view.latestRawBt.toFixed(1)}°C · ${smoothingLabel}`
+              : `${smoothingLabel} · GPIO27 MAX31855`}
+          </span>
+        </div>
+
         <div className="readout ror">
-          <span className="readout-label">BT RoR</span>
+          <span className="readout-label">BT RoR 升溫率</span>
           <span className="readout-value">
             {fmt(view.latestBtRor)}
             <small>°C/min</small>
           </span>
+          <span className="readout-sub">{prefs.rorWindowS} 秒線性迴歸</span>
         </div>
+
         {reference.curve && (
           <ReferenceReadout
             chargeMs={view.chargeMs}
             curve={reference.curve}
-            currentBt={faults.bt ? null : (latest?.bt ?? null)}
+            currentBt={btFault ? null : displayedBt}
             dropMs={view.milestones.DROP ?? null}
             nowMs={nowMs}
           />
         )}
-        {prefs.channels.et && readout('et', 'ET 環境', latest?.et ?? null)}
-        {prefs.channels.xt && readout('xt', 'XT 排氣', latest?.xt ?? null)}
+
         <div className="readout time">
-          <span className="readout-label">{view.chargeMs === null ? '監測時間' : view.milestones.DROP !== undefined ? '總烘焙時間' : '烘焙時間'}</span>
+          <span className="readout-label">
+            {view.chargeMs === null ? '監測時間' : view.milestones.DROP !== undefined ? '總烘焙時間' : '烘焙時間'}
+          </span>
           <span className="readout-value">{formatClock(roastMs ?? nowMs)}</span>
+          <span className="readout-sub">{dtrText !== null ? `DTR ${dtrText}%` : '一爆後計算 DTR'}</span>
         </div>
       </section>
 
       <main className="layout">
         <section className="panel chart-panel">
           <div className="panel-head">
-            <h2>即時曲線</h2>
+            <h2>即時豆溫曲線</h2>
             <div className="chips" role="group" aria-label="曲線顯示">
               <span className="chip bt on static">
                 <i />
                 BT
               </span>
-              {chip('et', 'ET')}
-              {chip('xt', 'XT')}
-              {chip('btRor', 'BT RoR')}
-              {chip('etRor', 'ET RoR')}
+              <button
+                aria-pressed={visible.btRor}
+                className={`chip btRor${visible.btRor ? ' on' : ''}`}
+                onClick={() => setPrefs({ ...prefs, showBtRor: !prefs.showBtRor })}
+                type="button"
+              >
+                <i />
+                BT RoR
+              </button>
+              <button className="chip on" onClick={() => setSettingsOpen(true)} title="調整平滑與 RoR 視窗" type="button">
+                平滑：{smoothingLabel}
+              </button>
               <ReferencePicker reference={reference} store={store} />
             </div>
             {canFullscreen && (
@@ -316,7 +329,9 @@ export function App({ conn }: { conn: Connection }) {
             )}
           </div>
           <Chart data={view.chart} markers={markers} reference={reference.curve} theme={theme} visible={visible} />
-          <p className="chart-hint">拖曳可放大時間範圍，雙擊恢復跟隨最新資料。RoR 視窗 {prefs.rorWindowS} 秒。</p>
+          <p className="chart-hint">
+            拖曳可放大時間範圍，雙擊恢復跟隨最新資料。平滑：{smoothingLabel}｜RoR 線性迴歸視窗：{prefs.rorWindowS} 秒。
+          </p>
         </section>
 
         <aside className="side">
@@ -331,6 +346,7 @@ export function App({ conn }: { conn: Connection }) {
             onStart={() => void client.command('start_monitor')}
             state={state}
             suggested={suggested}
+            suggestedTp={view.suggestedTp}
           />
         </aside>
 
@@ -340,8 +356,8 @@ export function App({ conn }: { conn: Connection }) {
           <DevicePanel
             duplicates={client.duplicates}
             gaps={tracker?.gaps() ?? []}
-            lcd={lcd}
             lost={tracker?.lostRanges() ?? []}
+            model={client.hello?.device.model ?? null}
             notices={client.notices}
             received={client.received}
           />

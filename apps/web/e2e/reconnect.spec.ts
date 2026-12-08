@@ -46,7 +46,7 @@ test('斷線後自動重連，以 after_seq 補傳且無重複樣本', async ({ 
   await route.page.close({ code: 1001, reason: 'e2e 模擬斷線' });
   await route.server.close();
   await expect(u.link).toHaveText('重連中');
-  await expect(u.actions.getByText('未連線：按鈕暫停')).toBeVisible();
+  await expect(u.actions.getByText(/未連線：按鈕暫停/)).toBeVisible();
   await expect(u.eventButton('轉黃')).toBeDisabled();
 
   // 斷線期間本地副本凍結；記下最後連續序號

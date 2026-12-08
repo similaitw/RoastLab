@@ -9,6 +9,7 @@ interface Props {
   chargeMs: number | null;
   milestones: Partial<Record<MilestoneEvent, number>>;
   suggested: MilestoneEvent | null;
+  suggestedTp: { t_ms: number; value: number } | null;
   lastSettings: Partial<Record<SettingEvent, number>>;
   canMark: (event: EventName, value?: number | null) => boolean;
   onMark: (event: EventName, value?: number | null) => void;
@@ -41,9 +42,18 @@ function EventButton(props: {
   );
 }
 
-function SettingRow({ def, last, enabled, onRecord }: { def: SettingDef; last: number | undefined; enabled: (v: number) => boolean; onRecord: (v: number) => void }) {
+function SettingRow({
+  def,
+  last,
+  enabled,
+  onRecord,
+}: {
+  def: SettingDef;
+  last: number | undefined;
+  enabled: (v: number) => boolean;
+  onRecord: (v: number) => void;
+}) {
   const [draft, setDraft] = useState<string>('');
-  // 未輸入時以最後紀錄值為起點，方便直接 +/- 調整
   const base = draft === '' ? (last ?? null) : Number(draft);
   const value = base !== null && Number.isFinite(base) ? base : null;
   const clamp = (v: number) => Math.max(def.min, def.max === null ? v : Math.min(def.max, v));
@@ -118,6 +128,11 @@ export function ActionPanel(p: Props) {
       )}
       {p.state === 'ROASTING' && (
         <>
+          {p.suggestedTp && p.chargeMs !== null && p.milestones.TP === undefined && (
+            <p className="tp-suggest">
+              偵測到最低回溫：{p.suggestedTp.value.toFixed(1)}°C（{formatClock(p.suggestedTp.t_ms - p.chargeMs)}）
+            </p>
+          )}
           <div className="ev-grid">{ROAST_EVENTS.map((e) => btn(e))}</div>
           {btn('DROP', true)}
         </>
@@ -141,8 +156,7 @@ export function ActionPanel(p: Props) {
           ))}
         </div>
       )}
-      {!p.connected && <p className="hint warn">未連線：按鈕暫停，重連後自動補傳資料。</p>}
-      {p.state === 'ROASTING' && <p className="hint">標記後無法在此復原；修正請於歷史紀錄建立衍生版本（尚未實作）。</p>}
+      {!p.connected && <p className="hint warn">未連線：按鈕暫停，請先連接 ESP32 USB 或等待重連。</p>}
     </section>
   );
 }

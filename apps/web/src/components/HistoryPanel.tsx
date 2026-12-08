@@ -45,7 +45,6 @@ export function HistoryPanel({ open, onClose, store, persistent, revision, theme
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [msg, setMsg] = useState<Msg>(null);
   const [compare, setCompare] = useState<RoastRecord[] | null>(null);
-  const [showEt, setShowEt] = useState(false);
   const [showRor, setShowRor] = useState(false);
 
   useEffect(() => {
@@ -168,7 +167,7 @@ export function HistoryPanel({ open, onClose, store, persistent, revision, theme
           <CompareView records={compare} onBack={() => {
               setMsg(null);
               setCompare(null);
-            }} showEt={showEt} showRor={showRor} setShowEt={setShowEt} setShowRor={setShowRor} theme={theme} />
+            }} showRor={showRor} setShowRor={setShowRor} theme={theme} />
         ) : (
           <>
             <div className="history-toolbar">
@@ -289,9 +288,7 @@ export function HistoryPanel({ open, onClose, store, persistent, revision, theme
 function CompareView(props: {
   records: RoastRecord[];
   onBack: () => void;
-  showEt: boolean;
   showRor: boolean;
-  setShowEt: (v: boolean) => void;
   setShowRor: (v: boolean) => void;
   theme: string;
 }) {
@@ -319,10 +316,6 @@ function CompareView(props: {
           ← 返回列表
         </button>
         <label className="demo-auto">
-          <input checked={props.showEt} onChange={(e) => props.setShowEt(e.target.checked)} role="switch" type="checkbox" />
-          ET
-        </label>
-        <label className="demo-auto">
           <input checked={props.showRor} onChange={(e) => props.setShowRor(e.target.checked)} role="switch" type="checkbox" />
           BT RoR
         </label>
@@ -338,8 +331,8 @@ function CompareView(props: {
         ))}
       </ul>
       {missing.length > 0 && <p className="hint warn">無入豆事件、無法對齊而未疊圖：{missing.map((r) => r.title).join('、')}</p>}
-      {plotted.length > 0 && <CompareChart records={plotted} showEt={props.showEt} showRor={props.showRor} theme={props.theme} />}
-      <p className="hint">實線 BT、虛線 ET、點線 BT RoR（15 秒視窗）；時間以入豆為 0。拖曳放大，雙擊還原。</p>
+      {plotted.length > 0 && <CompareChart records={plotted} showRor={props.showRor} theme={props.theme} />}
+      <p className="hint">實線 BT、虛線 BT RoR（15 秒視窗）；時間以入豆為 0。拖曳放大，雙擊還原。</p>
 
       <div className="table-wrap">
         <table className="compare-table">

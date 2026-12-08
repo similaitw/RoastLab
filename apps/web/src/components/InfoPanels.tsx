@@ -78,7 +78,7 @@ export function EventLog({ events, chargeMs }: { events: readonly Event[]; charg
 }
 
 export function DevicePanel(props: {
-  lcd: [string, string];
+  model: string | null;
   received: number;
   duplicates: number;
   gaps: Array<[number, number]>;
@@ -88,13 +88,10 @@ export function DevicePanel(props: {
   const ranges = (r: Array<[number, number]>) => (r.length === 0 ? '無' : r.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join('、'));
   return (
     <section className="panel">
-      <h2>裝置</h2>
-      <pre className="lcd" aria-label="LCD 1602 預覽">
-        {props.lcd[0]}
-        {'\n'}
-        {props.lcd[1]}
-      </pre>
+      <h2>通訊狀態</h2>
       <dl className="metrics compact">
+        <dt>硬體來源</dt>
+        <dd>{props.model ?? '待連線'}</dd>
         <dt>已收訊息</dt>
         <dd>{props.received}</dd>
         <dt>重複丟棄</dt>

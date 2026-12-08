@@ -1410,6 +1410,7 @@ button.danger-text {
   .history-item > .row-actions {
     grid-column: 2;
   }
+}
 
 /* ===== 參考曲線 ===== */
 .readout.ref {
@@ -1486,4 +1487,89 @@ button.danger-text {
 .ref-list small {
   font-size: 0.75rem;
   color: var(--text-muted);
+}
+
+
+/* ===== V0.6 Web Serial 單通道 BT 介面 ===== */
+.version-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.serial-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  font-size: 0.85rem;
+}
+
+.serial-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.serial-spec {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.serial-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.serial-live code {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.serial-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ghost-link {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.ghost-link:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.tp-suggest {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
