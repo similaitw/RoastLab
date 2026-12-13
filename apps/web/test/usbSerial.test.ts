@@ -1,6 +1,14 @@
-import { describe, expect, it } from 'vitest';
-import { WebSerialController } from '../src/serial';
-import { CH34X_FILTERS, Ch34xUsbPort, ch34xBaudRegisters, type UsbDeviceLike } from '../src/usbSerial';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WebSerialController, usbConnectMode } from '../src/serial';
+import {
+  CH34X_FILTERS,
+  Ch34xUsbPort,
+  USB_SERIAL_FILTERS,
+  UsbSerialPort,
+  ch34xBaudRegisters,
+  detectUsbSerialDriver,
+  type UsbDeviceLike,
+} from '../src/usbSerial';
 
 type Setup = { requestType: 'vendor'; recipient: 'device'; request: number; value: number; index: number };
 
@@ -164,5 +172,168 @@ describe('Android 手機版：WebUSB 驅動 CH340（模擬裝置，非實機）'
     await until(() => serial.snapshot.liveBt !== null);
     dev.unplug();
     await until(() => serial.snapshot.portState === 'disconnected');
+  });
+});
+
+type AnySetup = { requestType: string; recipient: string; request: number; value: number; index: number };
+
+/** 模擬 CP2102 板子：只有一個介面，指令送到介面。 */
+class MockCp2102Device extends MockCh340Device {
+  sent: Array<{ requestType: string; recipient: string; request: number; value: number; index: number; data: number[] }> = [];
+  constructor() {
+    super();
+    this.vendorId = 0x10c4;
+    this.productId = 0xea60;
+  }
+  override async controlTransferOut(setup: AnySetup, data?: BufferSource): Promise<{ status: string }> {
+    const bytes = data ? Array.from(new Uint8Array(data as ArrayBuffer)) : [];
+    this.sent.push({ ...setup, data: bytes });
+    return { status: 'ok' };
+  }
+}
+
+/** 模擬 CH9102（標準 CDC-ACM）：通訊介面 0 + 資料介面 1。 */
+class MockCdcDevice extends MockCp2102Device {
+  claimedSet = new Set<number>();
+  constructor(vendorId = 0x1a86, productId = 0x55d4) {
+    super();
+    this.vendorId = vendorId;
+    this.productId = productId;
+  }
+  override async selectConfiguration(): Promise<void> {
+    this.configuration = {
+      configurationValue: 1,
+      interfaces: [
+        {
+          interfaceNumber: 0,
+          alternate: {
+            interfaceClass: 0x02,
+            endpoints: [{ endpointNumber: 3, direction: 'in', type: 'interrupt', packetSize: 8 }],
+          },
+        },
+        {
+          interfaceNumber: 1,
+          alternate: {
+            interfaceClass: 0x0a,
+            endpoints: [
+              { endpointNumber: 2, direction: 'in', type: 'bulk', packetSize: 64 },
+              { endpointNumber: 2, direction: 'out', type: 'bulk', packetSize: 64 },
+            ],
+          },
+        },
+      ],
+    };
+  }
+  override async claimInterface(n?: number): Promise<void> {
+    this.claimedSet.add(n ?? -1);
+    this.claimed = true;
+  }
+}
+
+describe('其他常見晶片（模擬裝置，非實機）', () => {
+  it('篩選清單包含 CH340、CH9102、CP2102 與 Espressif', () => {
+    const has = (v: number, p?: number) => USB_SERIAL_FILTERS.some((f) => f.vendorId === v && f.productId === p);
+    expect(has(0x1a86, 0x7523)).toBe(true);
+    expect(has(0x1a86, 0x55d4)).toBe(true);
+    expect(has(0x10c4, 0xea60)).toBe(true);
+    expect(has(0x303a)).toBe(true);
+  });
+
+  it('依 VID／PID 與介面判斷驅動', () => {
+    expect(detectUsbSerialDriver({ vendorId: 0x1a86, productId: 0x7523, configuration: null })).toBe('ch34x');
+    expect(detectUsbSerialDriver({ vendorId: 0x10c4, productId: 0xea60, configuration: null })).toBe('cp210x');
+    expect(detectUsbSerialDriver({ vendorId: 0x1a86, productId: 0x55d4, configuration: null })).toBe('cdc-acm');
+    expect(detectUsbSerialDriver({ vendorId: 0x0403, productId: 0x6001, configuration: null })).toBeNull();
+  });
+
+  it('CP2102：開介面、8N1、115200、DTR/RTS 不拉，並能讀到豆溫', async () => {
+    const dev = new MockCp2102Device();
+    dev.bt = 42;
+    const serial = new WebSerialController(() => Date.now(), FAST);
+    expect(await serial.requestAndConnect(new UsbSerialPort(dev))).toBe(true);
+    await until(() => serial.snapshot.liveBt !== null);
+    expect(serial.snapshot.liveBt).toBe(42);
+    const reqs = dev.sent.map((c) => [c.requestType, c.recipient, c.request, c.value]);
+    expect(reqs).toEqual([
+      ['vendor', 'interface', 0x00, 0x0001],
+      ['vendor', 'interface', 0x03, 0x0800],
+      ['vendor', 'interface', 0x1e, 0],
+      ['vendor', 'interface', 0x07, 0x0300],
+    ]);
+    expect(dev.sent[2]?.data).toEqual([0x00, 0xc2, 0x01, 0x00]); // 115200 little-endian
+    await serial.disconnectPort();
+    expect(dev.sent.at(-1)).toMatchObject({ request: 0x00, value: 0 });
+  });
+
+  it('CH9102（CDC-ACM）：設 115200 8N1、不拉 DTR，握手後讀到豆溫', async () => {
+    const dev = new MockCdcDevice();
+    dev.bt = 55.25;
+    const serial = new WebSerialController(() => Date.now(), FAST);
+    expect(await serial.requestAndConnect(new UsbSerialPort(dev))).toBe(true);
+    await until(() => serial.snapshot.liveBt !== null);
+    expect(serial.snapshot.liveBt).toBe(55.25);
+    expect([...dev.claimedSet].sort()).toEqual([0, 1]);
+    expect(dev.sent[0]).toMatchObject({ requestType: 'class', recipient: 'interface', request: 0x20, index: 0 });
+    expect(dev.sent[0]?.data).toEqual([0x00, 0xc2, 0x01, 0x00, 0, 0, 8]);
+    expect(dev.sent[1]).toMatchObject({ requestType: 'class', request: 0x22, value: 0x00 });
+    await serial.disconnectPort();
+  });
+
+  it('不認得的晶片：顯示 VID:PID 讓使用者回報', async () => {
+    const dev = new MockCh340Device();
+    dev.vendorId = 0x0403;
+    dev.productId = 0x6001;
+    const serial = new WebSerialController(() => Date.now(), FAST);
+    expect(await serial.requestAndConnect(new UsbSerialPort(dev))).toBe(false);
+    expect(serial.snapshot.errorText).toContain('0403:6001');
+  });
+});
+
+describe('Android 一律走 WebUSB', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('Android 版 Chrome 同時有 serial 與 usb 時選 WebUSB（serial 清單找不到 OTG 晶片）', () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) Chrome/146.0 Mobile Safari/537.36',
+      serial: {},
+      usb: {},
+    });
+    expect(usbConnectMode()).toBe('webusb');
+  });
+
+  it('電腦版 Chrome 仍用 Web Serial', () => {
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/146.0 Safari/537.36',
+      serial: {},
+      usb: {},
+    });
+    expect(usbConnectMode()).toBe('web-serial');
+  });
+
+  it('Android 按連接時呼叫 WebUSB 選單，不呼叫 serial.requestPort', async () => {
+    const dev = new MockCh340Device();
+    const requestPort = vi.fn();
+    const requestDevice = vi.fn(async () => dev);
+    vi.stubGlobal('navigator', {
+      userAgent: 'Mozilla/5.0 (Linux; Android 15) Chrome/146.0 Mobile',
+      serial: { requestPort },
+      usb: { requestDevice },
+    });
+    const serial = new WebSerialController(() => Date.now(), FAST);
+    expect(await serial.requestAndConnect()).toBe(true);
+    expect(requestPort).not.toHaveBeenCalled();
+    expect(requestDevice).toHaveBeenCalledWith({ filters: USB_SERIAL_FILTERS });
+    await until(() => serial.snapshot.liveBt !== null);
+    await serial.disconnectPort();
+  });
+
+  it('「列出全部 USB 裝置」用空篩選條件', async () => {
+    const dev = new MockCh340Device();
+    const requestDevice = vi.fn(async () => dev);
+    vi.stubGlobal('navigator', { userAgent: 'Android', usb: { requestDevice } });
+    const serial = new WebSerialController(() => Date.now(), FAST);
+    expect(await serial.requestAndConnect(undefined, { allUsb: true })).toBe(true);
+    expect(requestDevice).toHaveBeenCalledWith({ filters: [] });
+    await serial.disconnectPort();
   });
 });
