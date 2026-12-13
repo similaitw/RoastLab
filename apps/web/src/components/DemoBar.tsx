@@ -12,7 +12,8 @@ export function DemoBar({ demo }: { demo: DemoController }) {
   return (
     <div className="demo-bar" role="region" aria-label="展示模式">
       <span className="demo-title">
-        <b>展示模式</b>　瀏覽器內模擬資料，非實測；未連接任何裝置
+        <b>展示模式</b>
+        <span className="demo-desc">　瀏覽器內模擬資料，非實測；未連接任何裝置</span>
       </span>
       <div className="demo-controls">
         <div className="segmented small" role="radiogroup" aria-label="模擬速度">

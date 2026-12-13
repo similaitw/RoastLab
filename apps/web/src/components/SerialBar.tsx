@@ -13,7 +13,7 @@ export function SerialBar({ serial }: { serial: WebSerialController }) {
   const connecting = snap.portState === 'connecting';
 
   return (
-    <div className="serial-bar" role="region" aria-label="ESP32 Web Serial 連線">
+    <div className={`serial-bar${connected ? ' is-connected' : ''}`} role="region" aria-label="ESP32 Web Serial 連線">
       <div className="serial-info">
         <strong>ESP32 USB 直連</strong>
         <span className="serial-spec">

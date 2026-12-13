@@ -17,7 +17,8 @@
 | 溫度平滑 | 已實作 | 依時間計算，預設 EMA 3 秒，可選 SMA／中位數；RoR 15 秒線性迴歸 |
 | 自動化測試 | 通過（模擬） | Vitest 單元測試 + Playwright E2E（含瀏覽器內模擬 V0.4 序列埠），非實機 |
 | GitHub Pages 部署 | 已設定 | main 推送自動部署；Web Serial 需電腦版 Chrome／Edge |
-| Android 手機 USB（WebUSB 驅動 CH340／CP210x／CDC-ACM） | 已實作，待實機驗證 | `apps/web/src/usbSerial.ts`；Android 一律走 WebUSB（Web Serial 清單找不到 OTG 晶片，12/13 使用者手機實測）；三種晶片皆只有模擬單元測試，未接實機；iPhone 不支援 |
+| Android 手機 USB（WebUSB 驅動 CH340／CP210x／CDC-ACM） | 使用者回報可連線（12/13） | `apps/web/src/usbSerial.ts`；Android 一律走 WebUSB（Web Serial 清單找不到 OTG 晶片）；12/13 使用者 Android 手機回報 PR #8 後可連線，晶片型號未記錄；高溫與長時間烘焙未驗證；iPhone 不支援 |
+| 手機直式／橫式版面 | 已實作，待手機實測 | PR #9：直式底部操作列、橫式左曲線右按鈕；E2E 以 Pixel 7 尺寸（412×839、863×360）檢查全部事件鈕不用捲動、讀數不被蓋住（模擬資料） |
 | 真實高溫、30分鐘連續烘焙 | 待驗證 | 不宣稱正式穩定 |
 | Wi-Fi/BLE、Android、同步 | 後續 | 不阻礙 V0.6 |
 
