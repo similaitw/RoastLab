@@ -17,6 +17,7 @@
 | 溫度平滑 | 已實作 | 依時間計算，預設 EMA 3 秒，可選 SMA／中位數；RoR 15 秒線性迴歸 |
 | 自動化測試 | 通過（模擬） | Vitest 單元測試 + Playwright E2E（含瀏覽器內模擬 V0.4 序列埠），非實機 |
 | GitHub Pages 部署 | 已設定 | main 推送自動部署；Web Serial 需電腦版 Chrome／Edge |
+| Android 手機 USB（WebUSB 驅動 CH340） | 已實作，待實機驗證 | `apps/web/src/usbSerial.ts`；模擬 CH340 單元測試通過，未接實機；iPhone 不支援 |
 | 真實高溫、30分鐘連續烘焙 | 待驗證 | 不宣稱正式穩定 |
 | Wi-Fi/BLE、Android、同步 | 後續 | 不阻礙 V0.6 |
 

@@ -9,6 +9,7 @@
 
 - 硬體：NodeMCU-32S（CH340）+ MAX31855 ×1 + K 型熱電偶 ×1，BT 接 GPIO27。韌體 V0.4 原檔保存在 [firmware/esp32-v04](firmware/esp32-v04/)（常溫實機驗證，請勿覆蓋）。
 - 使用：電腦版 Chrome／Edge 開啟 GitHub Pages 網址（HTTPS，網址列加 `?serial` 亦可），按「連接 ESP32 (USB)」選 ESP32 的 COM 埠。先關閉 Arduino IDE 序列埠監控與 Artisan，否則埠會被占用。
+- Android 手機（測試版，未實機驗證）：手機版 Chrome 沒有 Web Serial，網頁會改用 WebUSB 直接驅動板上的 CH340。用 OTG 轉接頭接 ESP32，開同一個網址，按「連接 ESP32 (USB)」後選 USB Serial／CH340。iPhone 沒有 WebUSB，無法使用。
 - 連線流程：開埠後等 ESP32 重新開機約 1.5 秒 → 送 `STOP`、`UNITS,C`、`VER` 確認攝氏與韌體版本 → 每約 500ms 送 `READ`，等到回應或 1 秒逾時才送下一筆。逾時、斷偶、拔線都記為缺值（null），不補 0、不沿用上一筆；斷線會在曲線留下缺口。
 - 曲線：BT 平滑預設 EMA 3 秒（可改 SMA、中位數或原始值，視窗 1–8 秒，依實際時間計算），RoR 為 15 秒線性迴歸（°C/min）。平滑只影響畫面與 RoR，紀錄保留原始溫度。
 - 本機：`pnpm web` 開 http://localhost:5173 預設即為 USB 模式；接模擬器請加 `?ws=ws://localhost:8765`，展示模式加 `?demo`。
