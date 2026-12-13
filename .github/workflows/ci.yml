@@ -40,6 +40,14 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       # Web 介面 + 模擬器端對端測試（模擬資料，非實測）
       - run: pnpm e2e
+      # 手機直式／橫式版面截圖（模擬資料），供人工檢查
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-screenshots
+          path: apps/web/test-results/mobile-shots/
+          retention-days: 14
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
