@@ -17,11 +17,11 @@ export function SerialBar({ serial }: { serial: WebSerialController }) {
       <div className="serial-info">
         <strong>ESP32 USB 直連</strong>
         <span className="serial-spec">
-          115200 baud · 約 500ms READ · GPIO27 BT{viaWebUsb ? ' · 手機 USB（CH340）' : ''}
+          115200 baud · 約 500ms READ · GPIO27 BT{viaWebUsb ? ' · 手機 USB' : ''}
         </span>
         {viaWebUsb && !connected && (
           <span className="serial-hint" data-testid="serial-webusb-hint">
-            手機：用 OTG 轉接頭接 ESP32，按「連接 ESP32 (USB)」後選 USB Serial／CH340。
+            手機：用 OTG 轉接頭接 ESP32，按「連接 ESP32 (USB)」後選清單裡的晶片（CH340、CP2102、CH9102 等）。清單是空的就按「列出全部 USB 裝置」。
           </span>
         )}
         {connected && (
@@ -70,6 +70,16 @@ export function SerialBar({ serial }: { serial: WebSerialController }) {
             data-testid="serial-connect-btn"
           >
             {connecting ? '開啟序列埠中…' : '連接 ESP32 (USB)'}
+          </button>
+        )}
+        {viaWebUsb && !connected && (
+          <button
+            disabled={connecting}
+            onClick={() => void serial.requestAndConnect(undefined, { allUsb: true })}
+            type="button"
+            data-testid="serial-all-usb-btn"
+          >
+            列出全部 USB 裝置
           </button>
         )}
         {!connected && (

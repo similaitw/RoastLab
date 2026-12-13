@@ -14,7 +14,7 @@ import {
 } from '@roastlab/protocol';
 import { applyEvent, initialTimeline, startMonitor, type RoastTimeline } from '@roastlab/roast-engine';
 import type { SocketLike } from './client';
-import { isWebUsbSupported, requestCh34xPort } from './usbSerial';
+import { isAndroid, isWebUsbSupported, requestUsbSerialPort } from './usbSerial';
 
 export interface SerialPortLike {
   open(options: { baudRate: number }): Promise<void>;
@@ -120,8 +120,13 @@ export function isUsbConnectSupported(): boolean {
   return isWebSerialSupported() || isWebUsbSupported();
 }
 
-/** 目前會用哪種方式連 USB：電腦版 Web Serial，或手機版 WebUSB（CH340）。 */
+/**
+ * 目前會用哪種方式連 USB：電腦版 Web Serial，或手機版 WebUSB。
+ * Android 版 Chrome 雖然也有 navigator.serial，但它的清單多半只列藍牙裝置、找不到 OTG 接的晶片，
+ * 所以 Android 只要有 WebUSB 就優先用 WebUSB。
+ */
 export function usbConnectMode(): 'web-serial' | 'webusb' | 'none' {
+  if (isAndroid() && isWebUsbSupported()) return 'webusb';
   if (isWebSerialSupported()) return 'web-serial';
   if (isWebUsbSupported()) return 'webusb';
   return 'none';
@@ -196,17 +201,22 @@ export class WebSerialController {
     return () => this.listeners.delete(fn);
   }
 
-  async requestAndConnect(customPort?: SerialPortLike): Promise<boolean> {
+  /**
+   * 跳出裝置選單並連線。
+   * allUsb：手機上找不到裝置時，改列出所有 USB 裝置（不篩晶片），方便查出晶片型號。
+   */
+  async requestAndConnect(customPort?: SerialPortLike, options: { allUsb?: boolean } = {}): Promise<boolean> {
     if (this.snap.portState === 'connecting' || this.snap.portState === 'connected') return true;
     this.updateSnap({ portState: 'connecting', errorText: null });
 
     try {
       const nav = (typeof navigator !== 'undefined' ? navigator : {}) as unknown as WebSerialNavigator;
       let port: SerialPortLike;
+      const mode = usbConnectMode();
       if (customPort) port = customPort;
+      // Android：一律走 WebUSB 直接驅動 ESP32 板上的 USB 晶片（CH340、CP2102、CH9102 等）
+      else if (options.allUsb || mode === 'webusb') port = await requestUsbSerialPort(Boolean(options.allUsb));
       else if (nav.serial) port = await nav.serial.requestPort();
-      // 手機版 Chrome 沒有 Web Serial，改用 WebUSB 直接驅動 ESP32 板上的 CH340
-      else if (isWebUsbSupported()) port = await requestCh34xPort();
       else throw new Error('此瀏覽器不能連 USB，請改用電腦版 Chrome／Edge，或 Android 手機的 Chrome');
       await port.open({ baudRate: this.baudRate });
       this.port = port;
