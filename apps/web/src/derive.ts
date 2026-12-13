@@ -34,7 +34,7 @@ export function deriveView(
   samples: readonly Sample[],
   events: readonly Event[],
   rorWindowMs: number,
-  smoothing: Partial<SmoothingOptions> = { method: 'ema', alpha: 0.35 },
+  smoothing: Partial<SmoothingOptions> = { method: 'ema', windowS: 3 },
 ): RoastView {
   const timeline: TimelineEvent[] = events.map((e) => ({ event: e.event, elapsed_ms: e.elapsed_ms, value: e.value }));
   const milestones: RoastView['milestones'] = {};
@@ -47,7 +47,7 @@ export function deriveView(
   const chart: ChartData = { x: [], bt: [], rawBt: [], btRor: [] };
 
   for (const s of samples) {
-    const smoothBt = smoother.push(s.bt);
+    const smoothBt = smoother.push(s.elapsed_ms, s.bt);
     chart.x.push((s.elapsed_ms - offset) / 1000);
     chart.rawBt.push(s.bt);
     chart.bt.push(smoothBt);

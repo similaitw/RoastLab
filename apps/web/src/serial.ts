@@ -42,8 +42,45 @@ export interface SerialSnapshot {
   liveAmbient: number | null;
   liveFault: SensorFault | null;
   errorText: string | null;
+  /** 非致命提醒（版本不符、單位未確認、連續逾時）。 */
+  warnText: string | null;
   rxCount: number;
+  /** settling＝等 ESP32 開埠重啟；handshaking＝送 STOP/UNITS,C/VER；polling＝READ 輪詢中。 */
+  phase: 'idle' | 'settling' | 'handshaking' | 'polling';
+  /** VER 回應的原始字串，例如 `# RoastLab ESP32 V0.4`；未回應為 null。 */
+  firmwareLine: string | null;
+  /** 解析出的版本號，例如 `0.4`。 */
+  firmwareVersion: string | null;
+  /** UNITS,C 是否收到 `# OK`。 */
+  unitsConfirmed: boolean;
+  /** 目前連續 READ 逾時次數。 */
+  consecutiveTimeouts: number;
+  /** 本次連線累計 READ 逾時次數。 */
+  totalTimeouts: number;
 }
+
+export interface WebSerialOptions {
+  /** 開埠後等待 ESP32 重啟穩定的時間，預設 1500ms。 */
+  settleMs?: number;
+  /** STOP / UNITS,C / VER 每個指令等待回應的上限，預設 1000ms。 */
+  commandTimeoutMs?: number;
+  /** READ 等待回應的上限，預設 1000ms；逾時記為缺值（null），不補值。 */
+  readTimeoutMs?: number;
+  /** READ 目標間隔，預設 500ms；實際以收到回應的主機時間記錄。 */
+  pollIntervalMs?: number;
+}
+
+/** 已知可用的韌體版本（V0.4 起的 READ 三欄格式）。 */
+export const SUPPORTED_FIRMWARE = /^0\.(?:[4-9]|\d{2,})/;
+
+/** 解析 VER 回應，例如 `# RoastLab ESP32 V0.4` → `0.4`。 */
+export function parseVersionLine(line: string): string | null {
+  const m = /^#\s*RoastLab\b.*?\bV(\d+\.\d+(?:\.\d+)?)/i.exec(line.trim());
+  return m ? m[1]! : null;
+}
+
+/** 連續逾時達此次數時提示裝置可能無回應。 */
+export const TIMEOUT_WARN_STREAK = 4;
 
 /**
  * 解析 ESP32 V0.4 韌體 READ 回傳格式：`28.19,-1.00,20.00`
@@ -79,12 +116,17 @@ export function isWebSerialSupported(): boolean {
 
 /**
  * Web Serial 直接連線控制器（保留 ESP32 V0.4 韌體，免重燒）：
- * - USB 115200 baud，每 500ms 自動送出 `READ\n`
+ * - USB 115200 baud 8N1；開埠後等 ESP32 重啟，送 STOP、UNITS,C、VER 確認單位與版本
+ * - 之後送 `READ\n`，等到回應或逾時才送下一筆（目標間隔 500ms）；逾時記為 null 缺口
  * - 解析第三欄 BT 豆溫，轉發為標準 @roastlab/protocol 訊息供 DeviceClient、uPlot 與 IndexedDB 使用
+ * - V0.4 無序號／時戳／補傳：session、seq、事件都由瀏覽器端建立，斷線會留下明確缺口
  */
 export class WebSerialController {
   readonly baudRate = 115200;
-  readonly pollIntervalMs = 500;
+  readonly pollIntervalMs: number;
+  readonly settleMs: number;
+  readonly commandTimeoutMs: number;
+  readonly readTimeoutMs: number;
 
   private snap: SerialSnapshot = {
     portState: 'disconnected',
@@ -93,13 +135,24 @@ export class WebSerialController {
     liveAmbient: null,
     liveFault: null,
     errorText: null,
+    warnText: null,
     rxCount: 0,
+    phase: 'idle',
+    firmwareLine: null,
+    firmwareVersion: null,
+    unitsConfirmed: false,
+    consecutiveTimeouts: 0,
+    totalTimeouts: 0,
   };
 
   private port: SerialPortLike | null = null;
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
   private writer: WritableStreamDefaultWriter<Uint8Array> | null = null;
-  private pollTimer: ReturnType<typeof setInterval> | null = null;
+  /** 每次連線遞增；舊的握手／輪詢迴圈看到不同值就結束。 */
+  private runToken = 0;
+  private controlWaiter: { match: (line: string) => boolean; resolve: (line: string | null) => void } | null = null;
+  private readWaiter: ((line: string | null) => void) | null = null;
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private socket: SerialSocket | null = null;
   private readonly listeners = new Set<() => void>();
 
@@ -113,8 +166,12 @@ export class WebSerialController {
   private readonly acks = new Map<string, Ack>();
   private readonly now: () => number;
 
-  constructor(now: () => number = () => performance.now()) {
+  constructor(now: () => number = () => performance.now(), options: WebSerialOptions = {}) {
     this.now = now;
+    this.pollIntervalMs = options.pollIntervalMs ?? 500;
+    this.settleMs = options.settleMs ?? 1500;
+    this.commandTimeoutMs = options.commandTimeoutMs ?? 1000;
+    this.readTimeoutMs = options.readTimeoutMs ?? 1000;
   }
 
   get snapshot(): SerialSnapshot {
@@ -139,12 +196,23 @@ export class WebSerialController {
       await port.open({ baudRate: this.baudRate });
       this.port = port;
       this.writer = port.writable ? port.writable.getWriter() : null;
-      this.updateSnap({ portState: 'connected', errorText: null });
+      this.updateSnap({
+        portState: 'connected',
+        errorText: null,
+        warnText: null,
+        phase: 'settling',
+        firmwareLine: null,
+        firmwareVersion: null,
+        unitsConfirmed: false,
+        consecutiveTimeouts: 0,
+        totalTimeouts: 0,
+      });
 
       this.socket?.openNow();
       this.deliver([this.hello(), this.status()]);
+      const token = ++this.runToken;
       void this.readLoop();
-      this.startPolling();
+      void this.runSession(token);
       return true;
     } catch (e) {
       const msg = (e as Error).message || String(e);
@@ -156,8 +224,16 @@ export class WebSerialController {
   }
 
   async disconnectPort(): Promise<void> {
-    if (this.pollTimer) clearInterval(this.pollTimer);
-    this.pollTimer = null;
+    const wasConnected = this.snap.portState !== 'disconnected';
+    this.runToken++;
+    for (const t of this.timers) clearTimeout(t);
+    this.timers.clear();
+    this.controlWaiter?.resolve(null);
+    this.controlWaiter = null;
+    this.readWaiter?.(null);
+    this.readWaiter = null;
+    // 批次進行中斷線：留下一筆 null 樣本作為明確缺口（V0.4 無法補傳）
+    if (wasConnected) this.recordGap('no_response');
     try {
       await this.reader?.cancel();
     } catch {
@@ -176,7 +252,7 @@ export class WebSerialController {
     this.reader = null;
     this.writer = null;
     this.port = null;
-    this.updateSnap({ portState: 'disconnected' });
+    this.updateSnap({ portState: 'disconnected', phase: 'idle' });
     this.socket?.closeFromDevice();
   }
 
@@ -194,9 +270,33 @@ export class WebSerialController {
     return s;
   };
 
+  /** 處理序列埠收到的一整行：`#` 開頭為控制回應／開機訊息，其餘當作 READ 回應。 */
+  handleLine(line: string): void {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('#')) {
+      const w = this.controlWaiter;
+      if (w && w.match(trimmed)) {
+        this.controlWaiter = null;
+        w.resolve(trimmed);
+      }
+      return;
+    }
+    const w = this.readWaiter;
+    this.readWaiter = null;
+    // 沒有等待中的 READ（例如逾時後才到的晚到回應）時丟棄，避免一筆回應對到兩個請求
+    if (!w) return;
+    this.ingestLine(trimmed);
+    w(trimmed);
+  }
+
   ingestLine(line: string): void {
     const parsed = parseV04ReadLine(line);
     if (!parsed) return;
+    if (this.snap.consecutiveTimeouts > 0 && this.snap.warnText?.startsWith('READ')) {
+      this.updateSnap({ warnText: null });
+    }
+    this.updateSnap({ consecutiveTimeouts: 0 });
 
     this.updateSnap({
       lastRawLine: parsed.raw,
@@ -384,17 +484,115 @@ export class WebSerialController {
     };
   }
 
-  private startPolling(): void {
-    const enc = new TextEncoder();
-    const sendRead = () => {
-      if (this.writer && this.snap.portState === 'connected') {
-        void this.writer.write(enc.encode('READ\n')).catch(() => {
-          void this.disconnectPort();
-        });
+  private sleep(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const t = setTimeout(() => {
+        this.timers.delete(t);
+        resolve();
+      }, ms);
+      this.timers.add(t);
+    });
+  }
+
+  private async write(text: string): Promise<boolean> {
+    if (!this.writer) return false;
+    try {
+      await this.writer.write(new TextEncoder().encode(text));
+      return true;
+    } catch {
+      void this.disconnectPort();
+      return false;
+    }
+  }
+
+  /** 送出控制指令並等待符合條件的 `#` 回應；逾時回傳 null。 */
+  private async command(cmd: string, match: (line: string) => boolean): Promise<string | null> {
+    const reply = new Promise<string | null>((resolve) => {
+      this.controlWaiter = { match, resolve };
+    });
+    const timeout = this.sleep(this.commandTimeoutMs).then(() => null);
+    await this.write(`${cmd}\n`);
+    const r = await Promise.race([reply, timeout]);
+    if (r === null) this.controlWaiter = null;
+    return r;
+  }
+
+  private async runSession(token: number): Promise<void> {
+    const alive = () => token === this.runToken && this.snap.portState === 'connected';
+    // 開埠時 CH340 的 DTR/RTS 會讓 ESP32 重新開機，先等它穩定；期間的開機訊息直接忽略
+    await this.sleep(this.settleMs);
+    if (!alive()) return;
+    this.updateSnap({ phase: 'handshaking' });
+
+    const warns: string[] = [];
+    const stop = await this.command('STOP', (l) => /DEBUG OFF/i.test(l));
+    if (!alive()) return;
+    const units = await this.command('UNITS,C', (l) => /^#\s*OK\b/i.test(l));
+    if (!alive()) return;
+    const ver = await this.command('VER', (l) => parseVersionLine(l) !== null);
+    if (!alive()) return;
+
+    const version = ver ? parseVersionLine(ver) : null;
+    if (!units) warns.push('未確認攝氏單位（UNITS,C 無 # OK 回應）');
+    if (!ver) warns.push('韌體未回應版本（VER），請確認是 RoastLab ESP32 韌體');
+    else if (version && !SUPPORTED_FIRMWARE.test(version)) warns.push(`韌體版本 V${version} 未經測試，READ 格式可能不同`);
+    if (!stop && !units && !ver) warns.push('裝置對指令都沒有回應，請確認選對 COM 埠、已關閉 Arduino IDE 序列埠監控與 Artisan');
+
+    this.updateSnap({
+      phase: 'polling',
+      firmwareLine: ver,
+      firmwareVersion: version,
+      unitsConfirmed: units !== null,
+      warnText: warns.length ? warns.join('；') : null,
+    });
+
+    while (alive()) {
+      const t0 = this.now();
+      const reply = new Promise<string | null>((resolve) => {
+        this.readWaiter = resolve;
+      });
+      const timeout = this.sleep(this.readTimeoutMs).then(() => null);
+      if (!(await this.write('READ\n'))) return;
+      const line = await Promise.race([reply, timeout]);
+      if (!alive()) return;
+      if (line === null) {
+        this.readWaiter = null;
+        this.onReadTimeout();
       }
+      const wait = this.pollIntervalMs - (this.now() - t0);
+      if (wait > 0) await this.sleep(wait);
+    }
+  }
+
+  private onReadTimeout(): void {
+    const streak = this.snap.consecutiveTimeouts + 1;
+    this.updateSnap({
+      consecutiveTimeouts: streak,
+      totalTimeouts: this.snap.totalTimeouts + 1,
+      liveBt: null,
+      liveFault: 'no_response',
+      ...(streak >= TIMEOUT_WARN_STREAK ? { warnText: `READ 連續 ${streak} 次無回應，請檢查 USB 線與裝置` } : {}),
+    });
+    this.recordGap('no_response');
+  }
+
+  /** 批次進行中記一筆 null 樣本（缺口），不補值、不沿用上一筆。 */
+  private recordGap(fault: SensorFault): void {
+    if (this.sessionId === null || this.timeline.state === 'IDLE' || this.timeline.state === 'DONE') return;
+    const sample: Sample = {
+      v: PROTOCOL_VERSION,
+      type: 'sample',
+      boot_id: this.bootId,
+      session_id: this.sessionId,
+      seq: this.nextSeq++,
+      elapsed_ms: Math.max(0, Math.round(this.now() - this.sessionStartPerfMs)),
+      bt: null,
+      et: null,
+      xt: null,
+      faults: { bt: fault },
     };
-    sendRead();
-    this.pollTimer = setInterval(sendRead, this.pollIntervalMs);
+    this.storage.push(sample);
+    this.deliver([sample]);
   }
 
   private async readLoop(): Promise<void> {
@@ -412,7 +610,7 @@ export class WebSerialController {
         while ((nl = buf.indexOf('\n')) !== -1) {
           const line = buf.slice(0, nl).replace(/\r$/, '');
           buf = buf.slice(nl + 1);
-          this.ingestLine(line);
+          this.handleLine(line);
         }
       }
     } catch (e) {

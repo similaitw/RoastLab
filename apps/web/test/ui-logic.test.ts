@@ -14,17 +14,15 @@ describe('prefs (V0.6 單通道 BT + 平滑設定)', () => {
       JSON.stringify({
         showBtRor: false,
         rorWindowS: 3,
-        smoothingMethod: 'sma',
-        smoothingAlpha: 2.5,
-        smoothingPoints: 7,
+        smoothingMethod: 'median',
+        smoothingWindowS: 99,
         theme: 'dark',
       }),
     );
     expect(p.showBtRor).toBe(false);
     expect(p.rorWindowS).toBe(15);
-    expect(p.smoothingMethod).toBe('sma');
-    expect(p.smoothingAlpha).toBe(0.35);
-    expect(p.smoothingPoints).toBe(7);
+    expect(p.smoothingMethod).toBe('median');
+    expect(p.smoothingWindowS).toBe(3);
     expect(p.theme).toBe('dark');
   });
 
