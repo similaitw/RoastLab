@@ -17,7 +17,7 @@ interface Props {
   onReset: () => void;
 }
 
-function EventButton(props: {
+export function EventButton(props: {
   event: MilestoneEvent;
   done: number | undefined;
   chargeMs: number | null;
@@ -115,34 +115,37 @@ export function ActionPanel(p: Props) {
       <div className="panel-head">
         <h2>操作</h2>
       </div>
-      {p.state === 'IDLE' && (
-        <button className="primary huge" disabled={!p.connected} onClick={p.onStart} type="button">
-          開始監測
-        </button>
-      )}
-      {p.state === 'PREHEAT' && (
-        <>
-          <p className="hint">預熱中，豆子入鍋時按「入豆」開始計時。</p>
-          {btn('CHARGE', true)}
-        </>
-      )}
-      {p.state === 'ROASTING' && (
-        <>
-          {p.suggestedTp && p.chargeMs !== null && p.milestones.TP === undefined && (
-            <p className="tp-suggest">
-              偵測到最低回溫：{p.suggestedTp.value.toFixed(1)}°C（{formatClock(p.suggestedTp.t_ms - p.chargeMs)}）
-            </p>
-          )}
-          <div className="ev-grid">{ROAST_EVENTS.map((e) => btn(e))}</div>
-          {btn('DROP', true)}
-        </>
-      )}
-      {p.state === 'COOLING' && btn('COOL_END', true)}
-      {p.state === 'DONE' && (
-        <button className="primary huge" disabled={!p.connected} onClick={p.onReset} type="button">
-          結束本批次
-        </button>
-      )}
+      {/* 手機改由底部操作列顯示這些主要按鈕（見 MobileDock），這裡在手機上隱藏 */}
+      <div className="action-main">
+        {p.state === 'IDLE' && (
+          <button className="primary huge" disabled={!p.connected} onClick={p.onStart} type="button">
+            開始監測
+          </button>
+        )}
+        {p.state === 'PREHEAT' && (
+          <>
+            <p className="hint">預熱中，豆子入鍋時按「入豆」開始計時。</p>
+            {btn('CHARGE', true)}
+          </>
+        )}
+        {p.state === 'ROASTING' && (
+          <>
+            {p.suggestedTp && p.chargeMs !== null && p.milestones.TP === undefined && (
+              <p className="tp-suggest">
+                偵測到最低回溫：{p.suggestedTp.value.toFixed(1)}°C（{formatClock(p.suggestedTp.t_ms - p.chargeMs)}）
+              </p>
+            )}
+            <div className="ev-grid">{ROAST_EVENTS.map((e) => btn(e))}</div>
+            {btn('DROP', true)}
+          </>
+        )}
+        {p.state === 'COOLING' && btn('COOL_END', true)}
+        {p.state === 'DONE' && (
+          <button className="primary huge" disabled={!p.connected} onClick={p.onReset} type="button">
+            結束本批次
+          </button>
+        )}
+      </div>
       {(p.state === 'PREHEAT' || p.state === 'ROASTING' || p.state === 'COOLING') && (
         <div className="settings">
           {SETTINGS.map((def) => (

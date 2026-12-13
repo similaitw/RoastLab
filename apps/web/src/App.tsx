@@ -10,6 +10,7 @@ import { DevicePanel, EventLog, PhasePanel } from './components/InfoPanels';
 import { SettingsSheet } from './components/SettingsSheet';
 import { DemoBar } from './components/DemoBar';
 import { SerialBar } from './components/SerialBar';
+import { MobileDock } from './components/MobileDock';
 
 const SMOOTHING_LABEL = { ema: 'EMA', sma: 'SMA', median: '中位數' } as const;
 import { HistoryPanel } from './components/HistoryPanel';
@@ -207,7 +208,7 @@ export function App({ conn }: { conn: Connection }) {
         : null;
 
   return (
-    <div className="app">
+    <div className={`app state-${state.toLowerCase()}`}>
       <header className="topbar">
         <div className="brand">
           <strong>RoastLab</strong>
@@ -322,8 +323,9 @@ export function App({ conn }: { conn: Connection }) {
                 onClick={() => void document.querySelector('.chart-panel')?.requestFullscreen?.()}
                 type="button"
                 title="全螢幕"
+                aria-label="全螢幕"
               >
-                ⛶ 全螢幕
+                ⛶ <span className="fs-label">全螢幕</span>
               </button>
             )}
           </div>
@@ -363,18 +365,19 @@ export function App({ conn }: { conn: Connection }) {
         </div>
       </main>
 
-      {suggested && canMark(suggested) && (
-        <div className="dock">
-          <button className={`primary huge${suggested === 'DROP' ? ' drop' : ''}`} onClick={() => mark(suggested)} type="button">
-            {EVENT_LABEL[suggested]}
-          </button>
-          {state === 'ROASTING' && suggested !== 'DROP' && (
-            <button className="huge drop-outline" disabled={!canMark('DROP')} onClick={() => mark('DROP')} type="button">
-              下豆
-            </button>
-          )}
-        </div>
-      )}
+      <MobileDock
+        canMark={canMark}
+        chargeMs={view.chargeMs}
+        connected={connected}
+        milestones={view.milestones}
+        onMark={mark}
+        onReset={() => void client.command('reset')}
+        onStart={() => void client.command('start_monitor')}
+        recorder={recorder}
+        state={state}
+        suggested={suggested}
+        suggestedTp={view.suggestedTp}
+      />
 
       {toast && (
         <div className={`toast ${toast.kind}`} role="status">

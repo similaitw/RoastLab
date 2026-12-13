@@ -1046,74 +1046,6 @@ input[role='switch']:disabled {
   }
 }
 
-@media (max-width: 600px) {
-  .app {
-    padding: 0 10px 110px;
-  }
-  .brand {
-    font-size: 1.05rem;
-  }
-  .readouts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .readout {
-    padding: 8px 12px 10px;
-  }
-  .readout.bt {
-    grid-column: span 2;
-  }
-  .readout.bt .readout-value {
-    font-size: 2.4rem;
-  }
-  .chart-hint {
-    display: none;
-  }
-  .dock {
-    display: flex;
-    gap: 8px;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-    padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(8px);
-    border-top: 1px solid var(--border);
-  }
-  .dock .primary {
-    flex: 2;
-  }
-  .dock .drop-outline {
-    flex: 1;
-    border: 2px solid var(--accent);
-    color: var(--accent);
-    background: var(--panel);
-    font-weight: 650;
-  }
-  .toast {
-    bottom: 100px;
-  }
-}
-
-/* 手機：曲線標題列精簡，通道切換改為單行可橫向捲動 */
-@media (max-width: 600px) {
-  .chart-panel .panel-head .ghost {
-    order: 2;
-  }
-  .chart-panel .chips {
-    order: 3;
-    width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .chart-panel .chip {
-    flex-shrink: 0;
-  }
-}
-
 /* ===== 展示模式與連線錯誤 ===== */
 .banner.danger {
   border-color: var(--danger);
@@ -1578,4 +1510,331 @@ button.danger-text {
   font-size: 0.8rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+/* =====================================================================
+ * 手機版面（V0.6）
+ * - 直式：讀數列黏在頂端、曲線佔中段、主要按鈕固定在底部（拇指區）。
+ * - 橫式：左邊整個高度給曲線，右欄放讀數與按鈕，按鈕固定在右下角。
+ * 電腦版與直式平板不受影響。
+ * ===================================================================== */
+
+/* ----- 手機共用（直式寬度 ≤600，或橫式高度 ≤540） ----- */
+@media (max-width: 600px), (orientation: landscape) and (max-height: 540px) {
+  .app {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .topbar {
+    position: static;
+    padding: 6px 0;
+    gap: 6px;
+  }
+  .brand {
+    font-size: 1rem;
+    gap: 6px;
+  }
+  .version-tag {
+    display: none;
+  }
+  .top-status {
+    gap: 4px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* USB 列：連上後只留一行（韌體／單位確認與中斷），即時值已在讀數卡 */
+  .serial-bar {
+    padding: 8px 10px;
+    gap: 6px 10px;
+    margin-bottom: 8px;
+  }
+  .serial-bar.is-connected {
+    flex-wrap: nowrap;
+  }
+  .serial-bar.is-connected .serial-spec,
+  .serial-bar.is-connected .serial-live {
+    display: none;
+  }
+  .serial-bar.is-connected .serial-actions button {
+    padding: 6px 10px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+  .serial-bar:not(.is-connected) .serial-actions {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+  .serial-bar:not(.is-connected) .serial-actions .primary {
+    flex: 1 1 100%;
+    min-height: 52px;
+    font-size: 1.05rem;
+  }
+  .demo-bar {
+    padding: 6px 10px;
+    gap: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 0.78rem;
+  }
+
+  /* 讀數：一直留在畫面上，捲動時黏在頂端 */
+  .readouts {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+    background: var(--bg);
+    padding: 4px 0 6px;
+    margin-bottom: 4px;
+    gap: 6px;
+  }
+  .readout {
+    padding: 6px 10px 7px;
+  }
+  .readout-label {
+    font-size: 0.72rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .readout-value {
+    font-size: 1.45rem;
+  }
+  .readout-sub {
+    display: none;
+  }
+  .readout.ref {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 10px;
+  }
+  .readout.ref .readout-value {
+    font-size: 1.2rem;
+  }
+  .readout.ref .readout-sub {
+    display: block;
+    flex-basis: 100%;
+  }
+
+  /* 曲線標題列：只留一行可橫向滑動的切換鈕與全螢幕鈕 */
+  .chart-panel {
+    padding: 8px 8px 10px;
+  }
+  .chart-panel .panel-head {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .chart-panel .panel-head h2 {
+    display: none;
+  }
+  .chart-panel .chips {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chart-panel .chip {
+    flex-shrink: 0;
+  }
+  .chart-panel .panel-head .ghost {
+    flex-shrink: 0;
+    min-height: 32px;
+  }
+  .fs-label,
+  .chart-hint {
+    display: none;
+  }
+
+  /* 主要按鈕移到操作列；「操作」面板只留火力／風門／轉速紀錄 */
+  .action-main,
+  .action-panel > .panel-head {
+    display: none;
+  }
+  .action-panel .settings {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .action-panel:not(:has(.settings, .hint.warn)) {
+    display: none;
+  }
+
+  .dock {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 20;
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid var(--border);
+  }
+  .dock kbd {
+    display: none;
+  }
+  .dock .tp-suggest {
+    margin: 0;
+    padding: 4px 10px;
+  }
+  .dock-events {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .dock .ev-btn {
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0;
+    min-height: 46px;
+    padding: 4px 6px;
+  }
+  .dock .ev-btn .ev-name {
+    font-size: 0.98rem;
+  }
+  .dock .ev-btn .ev-sub {
+    font-size: 0.68rem;
+    line-height: 1.2;
+  }
+  .dock .ev-btn.big,
+  .dock button.huge {
+    min-height: 56px;
+    font-size: 1.15rem;
+  }
+  .dock .ev-btn.big .ev-name {
+    font-size: 1.15rem;
+  }
+  .dock .ev-btn.drop {
+    margin-top: 0;
+  }
+  .dock-row {
+    display: flex;
+    gap: 8px;
+  }
+  .dock-row > * {
+    flex: 1;
+  }
+}
+
+/* ----- 直式手機 ----- */
+@media (max-width: 600px) and (orientation: portrait), (max-width: 600px) and (min-height: 541px) {
+  .app {
+    padding-bottom: 200px;
+  }
+  .readouts {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .readout.bt {
+    grid-column: auto;
+  }
+  .readout.bt .readout-value {
+    font-size: 2rem;
+  }
+  .layout {
+    gap: 8px;
+  }
+  /* 曲線高度＝螢幕扣掉讀數與底部操作列，烘焙中操作列較高 */
+  .chart {
+    height: clamp(200px, calc(100vh - 330px), 520px);
+    height: clamp(200px, calc(100dvh - 330px), 520px);
+  }
+  .state-roasting .chart {
+    height: clamp(200px, calc(100vh - 440px), 460px);
+    height: clamp(200px, calc(100dvh - 440px), 460px);
+  }
+  .dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .toast {
+    bottom: 96px;
+  }
+  .state-roasting .toast {
+    bottom: 190px;
+  }
+}
+
+/* ----- 橫式手機：左曲線、右欄讀數＋按鈕 ----- */
+@media (orientation: landscape) and (max-height: 540px) {
+  .app {
+    --side-w: clamp(280px, 36vw, 340px);
+    max-width: none;
+    margin: 0;
+    padding: 0 8px 160px calc(100vw - var(--side-w));
+  }
+  .layout {
+    display: block;
+  }
+  .chart-panel {
+    position: fixed;
+    top: 6px;
+    bottom: 6px;
+    left: 6px;
+    width: calc(100vw - var(--side-w) - 12px);
+    z-index: 5;
+  }
+  .chart-panel .chart-box {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .chart-panel .chart {
+    height: auto;
+    flex: 1;
+    min-height: 0;
+  }
+  .side {
+    position: static;
+    margin-top: 8px;
+  }
+  .info {
+    margin-top: 8px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .readouts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .readout.bt {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: 10px;
+  }
+  .readout.bt .readout-value {
+    font-size: 2.1rem;
+  }
+  .banner {
+    font-size: 0.75rem;
+  }
+  .dock {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    width: var(--side-w);
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-left: 1px solid var(--border);
+  }
+  .dock-events {
+    gap: 5px;
+  }
+  .dock .ev-btn {
+    min-height: 40px;
+  }
+  .dock .ev-btn.big,
+  .dock button.huge {
+    min-height: 46px;
+  }
+  .toast {
+    left: calc((100vw - var(--side-w)) / 2);
+    bottom: 16px;
+  }
 }
