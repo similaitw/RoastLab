@@ -26,7 +26,7 @@ const ORIENTATIONS = [
 
 async function shot(page: Page, name: string, fullPage = false) {
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${SHOTS}${name}.png`, fullPage });
+  await page.screenshot({ path: `${SHOTS}${name}.jpg`, fullPage, scale: 'css', type: 'jpeg', quality: 70 });
 }
 
 /** 元素整個落在目前視窗內（不用捲動就看得到、按得到）。 */

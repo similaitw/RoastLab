@@ -48,7 +48,8 @@ export async function installSerialMock(page: Page, opts: { bt?: number; rise?: 
           }
         },
       };
-      Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true });
+      delete (Navigator.prototype as unknown as { usb?: unknown }).usb;
+      delete (navigator as unknown as { usb?: unknown }).usb;
       Object.defineProperty(navigator, 'serial', { value: { requestPort: async () => port }, configurable: true });
     },
     { start: opts.bt ?? 26, rise: opts.rise ?? 0 },
