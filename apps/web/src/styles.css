@@ -1578,6 +1578,13 @@ button.danger-text {
     margin-bottom: 8px;
     font-size: 0.78rem;
   }
+  /* 頂列已有「模擬資料・非實測」標示，這裡只留標題與控制鈕 */
+  .demo-desc {
+    display: none;
+  }
+  .demo-controls {
+    gap: 6px;
+  }
 
   /* 讀數：一直留在畫面上，捲動時黏在頂端 */
   .readouts {
@@ -1763,6 +1770,15 @@ button.danger-text {
     max-width: none;
     margin: 0;
     padding: 0 8px 160px calc(100vw - var(--side-w));
+    display: flex;
+    flex-direction: column;
+  }
+  /* 右欄最上面放讀數，避免被右下角的按鈕蓋住 */
+  .readouts {
+    order: -1;
+  }
+  .serial-bar.is-connected .serial-info strong {
+    display: none;
   }
   .layout {
     display: block;

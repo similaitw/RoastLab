@@ -38,6 +38,13 @@ async function expectInViewport(page: Page, locator: import('@playwright/test').
   expect(box!.y + box!.height, `${what} 下緣`).toBeLessThanOrEqual(vp.height + 1);
   expect(box!.x, `${what} 左緣`).toBeGreaterThanOrEqual(-1);
   expect(box!.x + box!.width, `${what} 右緣`).toBeLessThanOrEqual(vp.width + 1);
+  // 中心點沒有被其他東西（例如固定的操作列）蓋住
+  const covered = await locator.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !(hit && (el === hit || el.contains(hit)));
+  });
+  expect(covered, `${what} 不應被蓋住`).toBe(false);
 }
 
 async function expectNoSideScroll(page: Page) {
