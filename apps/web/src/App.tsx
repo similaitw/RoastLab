@@ -71,6 +71,59 @@ function useWakeLock(active: boolean): boolean {
   return supported;
 }
 
+/** 直式手機：讓曲線剛好填滿「讀數下方到底部操作列上方」的空間，不被操作列蓋住。 */
+const PORTRAIT_PHONE = '(max-width: 600px) and (orientation: portrait), (max-width: 600px) and (min-height: 541px)';
+
+function useFitChartToScreen(app: HTMLDivElement | null) {
+  useEffect(() => {
+    if (!app || typeof ResizeObserver === 'undefined') return;
+    const mq = matchMedia(PORTRAIT_PHONE);
+    let frame = 0;
+    const fit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const chart = app.querySelector<HTMLElement>('.chart');
+        if (!mq.matches || !chart) {
+          app.style.removeProperty('--chart-h');
+          return;
+        }
+        const top = chart.getBoundingClientRect().top + window.scrollY;
+        const dock = app.querySelector<HTMLElement>('.dock');
+        const dockH = dock ? dock.getBoundingClientRect().height : 0;
+        // 用 clientHeight（網址列顯示時的高度），捲動時網址列收合也不會讓曲線跳動
+        const h = document.documentElement.clientHeight - top - dockH - 18;
+        app.style.setProperty('--chart-h', `${Math.round(Math.max(200, Math.min(560, h)))}px`);
+      });
+    };
+    const ro = new ResizeObserver(fit);
+    const observeAll = () => {
+      ro.disconnect();
+      for (const el of Array.from(app.children)) if (el.tagName !== 'MAIN') ro.observe(el);
+      fit();
+    };
+    observeAll();
+    const mo = new MutationObserver(observeAll);
+    mo.observe(app, { childList: true });
+    let lastW = window.innerWidth;
+    const onResize = () => {
+      // 只在轉向或寬度改變時重算，避免網址列收合造成跳動
+      if (window.innerWidth !== lastW) {
+        lastW = window.innerWidth;
+        fit();
+      }
+    };
+    window.addEventListener('resize', onResize);
+    mq.addEventListener('change', fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener('resize', onResize);
+      mq.removeEventListener('change', fit);
+    };
+  }, [app]);
+}
+
 const canFullscreen = typeof document !== 'undefined' && document.fullscreenEnabled === true;
 
 const fmt = (v: number | null | undefined, digits = 1) => (v == null ? '--' : v.toFixed(digits));
@@ -95,6 +148,8 @@ export function App({ conn }: { conn: Connection }) {
     savePrefs(storage, p);
   }, []);
   const theme = useResolvedTheme(prefs.theme);
+  const [appEl, setAppEl] = useState<HTMLDivElement | null>(null);
+  useFitChartToScreen(appEl);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -208,7 +263,7 @@ export function App({ conn }: { conn: Connection }) {
         : null;
 
   return (
-    <div className={`app state-${state.toLowerCase()}`}>
+    <div className={`app state-${state.toLowerCase()}`} ref={setAppEl}>
       <header className="topbar">
         <div className="brand">
           <strong>RoastLab</strong>

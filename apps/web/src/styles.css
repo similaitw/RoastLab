@@ -1737,14 +1737,9 @@ button.danger-text {
   .layout {
     gap: 8px;
   }
-  /* 曲線高度＝螢幕扣掉讀數與底部操作列，烘焙中操作列較高 */
+  /* --chart-h 由 App 依實際讀數與操作列高度計算；算出前先用估計值 */
   .chart {
-    height: clamp(200px, calc(100vh - 330px), 520px);
-    height: clamp(200px, calc(100dvh - 330px), 520px);
-  }
-  .state-roasting .chart {
-    height: clamp(200px, calc(100vh - 440px), 460px);
-    height: clamp(200px, calc(100dvh - 440px), 460px);
+    height: var(--chart-h, clamp(200px, calc(100vh - 360px), 520px));
   }
   .dock {
     position: fixed;
