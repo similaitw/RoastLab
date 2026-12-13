@@ -1527,6 +1527,12 @@ button.danger-text {
   font-size: 0.8rem;
 }
 
+.serial-hint {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 .serial-live {
   display: inline-flex;
   align-items: center;

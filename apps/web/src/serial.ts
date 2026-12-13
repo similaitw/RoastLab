@@ -14,6 +14,7 @@ import {
 } from '@roastlab/protocol';
 import { applyEvent, initialTimeline, startMonitor, type RoastTimeline } from '@roastlab/roast-engine';
 import type { SocketLike } from './client';
+import { isWebUsbSupported, requestCh34xPort } from './usbSerial';
 
 export interface SerialPortLike {
   open(options: { baudRate: number }): Promise<void>;
@@ -114,6 +115,18 @@ export function isWebSerialSupported(): boolean {
   return typeof navigator !== 'undefined' && 'serial' in navigator;
 }
 
+/** 可以連 ESP32：電腦版用 Web Serial，Android 手機版 Chrome 改用 WebUSB 驅動 CH340。 */
+export function isUsbConnectSupported(): boolean {
+  return isWebSerialSupported() || isWebUsbSupported();
+}
+
+/** 目前會用哪種方式連 USB：電腦版 Web Serial，或手機版 WebUSB（CH340）。 */
+export function usbConnectMode(): 'web-serial' | 'webusb' | 'none' {
+  if (isWebSerialSupported()) return 'web-serial';
+  if (isWebUsbSupported()) return 'webusb';
+  return 'none';
+}
+
 /**
  * Web Serial 直接連線控制器（保留 ESP32 V0.4 韌體，免重燒）：
  * - USB 115200 baud 8N1；開埠後等 ESP32 重啟，送 STOP、UNITS,C、VER 確認單位與版本
@@ -189,10 +202,12 @@ export class WebSerialController {
 
     try {
       const nav = (typeof navigator !== 'undefined' ? navigator : {}) as unknown as WebSerialNavigator;
-      if (!customPort && !nav.serial) {
-        throw new Error('此瀏覽器不支援 Web Serial API，請使用電腦版 Chrome 或 Edge 開啟');
-      }
-      const port = customPort ?? (await nav.serial!.requestPort());
+      let port: SerialPortLike;
+      if (customPort) port = customPort;
+      else if (nav.serial) port = await nav.serial.requestPort();
+      // 手機版 Chrome 沒有 Web Serial，改用 WebUSB 直接驅動 ESP32 板上的 CH340
+      else if (isWebUsbSupported()) port = await requestCh34xPort();
+      else throw new Error('此瀏覽器不能連 USB，請改用電腦版 Chrome／Edge，或 Android 手機的 Chrome');
       await port.open({ baudRate: this.baudRate });
       this.port = port;
       this.writer = port.writable ? port.writable.getWriter() : null;
@@ -217,7 +232,7 @@ export class WebSerialController {
     } catch (e) {
       const msg = (e as Error).message || String(e);
       // 使用者取消選擇連接埠時不顯示紅字錯誤
-      const cancelled = /No port selected|cancelled|aborted/i.test(msg);
+      const cancelled = /No port selected|No device selected|cancelled|aborted/i.test(msg);
       this.updateSnap({ portState: 'disconnected', errorText: cancelled ? null : msg });
       return false;
     }
