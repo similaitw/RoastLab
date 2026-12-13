@@ -48,9 +48,6 @@ jobs:
           path: apps/web/test-results/mobile-shots/
           retention-days: 14
           if-no-files-found: ignore
-      # 暫時：把截圖印進紀錄（除錯用，合併前移除）
-      - if: always()
-        run: for f in apps/web/test-results/mobile-shots/*.jpg; do echo "SHOT $(basename $f) $(base64 -w0 $f)"; done
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

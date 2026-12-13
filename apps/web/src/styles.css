@@ -1777,6 +1777,10 @@ button.danger-text {
   .readouts {
     order: -1;
   }
+  /* 還沒連上 USB 時，連接按鈕放最上面 */
+  .serial-bar:not(.is-connected) {
+    order: -2;
+  }
   .serial-bar.is-connected .serial-info strong {
     display: none;
   }
